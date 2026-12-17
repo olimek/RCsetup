@@ -61,4 +61,21 @@ public class CamberTests
         m.CancelZero();
         Assert.False(m.Pending);
     }
+
+    [Fact]
+    public void HandlesHandTremorAtTenHzButRejectsDrift()
+    {
+        var meter = new CamberMeter();
+        meter.RequestZero(0);
+        for (int i = 0; i <= 4; i++)
+            meter.Add(i * 100, new Vector3(.08f, 1, i % 2 == 0 ? .006f : -.006f), .07f);
+        meter.CheckZero(410);
+        Assert.True(meter.Calibrated);
+        for (int i = 0; i < 8; i++)
+            meter.Add(500 + i * 100, new Vector3(0, 1, i * .006f), 0);
+        Assert.Null(meter.Camber);
+        Assert.NotNull(meter.Preview);
+        meter.Add(1300, Vector3.UnitY, .25f);
+        Assert.Null(meter.Preview);
+    }
 }
