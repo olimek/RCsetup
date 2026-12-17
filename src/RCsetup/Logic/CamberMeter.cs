@@ -10,6 +10,10 @@ public sealed class CamberMeter
     public double? Camber => Reading - zero;
     public bool Calibrated => zero.HasValue;
 
+    public const float MotionLimit = .15f;
+    public const double ReferenceLimit = 5;
+    public double? Preview { get; private set; }
+    public string Hint { get; private set; } = "Czekam na próbki.";
     private long? deadline;
     public bool Pending => deadline.HasValue;
     public bool TimedOut { get; private set; }
@@ -37,13 +41,15 @@ public sealed class CamberMeter
 
     public void ResetWindow()
     {
+        Preview = null;
+        Hint = "Czekam na próbki.";
         samples.Clear();
         Reading = null;
     }
 
     public bool SetZero()
     {
-        if (Reading is not double a || Math.Abs(a) > 3) return false;
+        if (Reading is not double a || Math.Abs(a) > ReferenceLimit) return false;
         zero = a;
         ResetWindow();
         return true;
@@ -52,17 +58,38 @@ public sealed class CamberMeter
     // Portrait, screen outward. A wheel tilted inward at the top has negative camber.
     public void Add(long ms, Vector3 g, float speed)
     {
-        if (!float.IsFinite(g.Length()) || g.Length() is < .97f or > 1.03f ||
-            g.Y < .85f || Math.Abs(g.X) > .05f || !float.IsFinite(speed) || Math.Abs(speed) > .04f)
+        var magnitude = g.Length();
+        var reason = !float.IsFinite(magnitude) || magnitude is < .90f or > 1.10f
+            ? "Odłóż telefon na stabilne podparcie."
+            : g.Y < .80f || Math.Abs(g.X) > .18f ? "Trzymaj telefon pionowo, górą do góry. Wyrównaj boki."
+            : !float.IsFinite(speed) || Math.Abs(speed) > MotionLimit ? "Wykryto ruch telefonu." : null;
+        if (reason != null)
         {
             ResetWindow();
+            Hint = reason;
             return;
         }
-        if (samples.Count > 0 && (ms - samples.Last().Time is > 200 or < 0)) ResetWindow();
-        samples.Enqueue((ms, -Math.Atan2(g.Z, g.Y) * 180 / Math.PI));
-        while (ms - samples.Peek().Time > 800) samples.Dequeue();
-        Reading = samples.Count >= 8 && ms - samples.Peek().Time >= 600 &&
-            samples.Max(x => x.Angle) - samples.Min(x => x.Angle) <= .3
-            ? samples.Average(x => x.Angle) : null;
+        if (samples.Count > 0 && (ms - samples.Last().Time is > 250 or < 0)) ResetWindow();
+        double angle = -Math.Atan2(g.Z, g.Y) * 180 / Math.PI;
+        Preview = angle - (zero ?? 0);
+        samples.Enqueue((ms, angle));
+        while (ms - samples.Peek().Time > 750 || samples.Count > 128) samples.Dequeue();
+        Reading = null;
+        Hint = "Zbieram próbki…";
+        if (samples.Count < 5 || ms - samples.Peek().Time < 350) return;
+
+        var values = samples.Select(s => s.Angle).ToArray();
+        int half = values.Length / 2;
+        double drift = Math.Abs(values.Take(half).Average() - values.TakeLast(half).Average());
+        Array.Sort(values);
+        int trim = values.Length / 8;
+        double span = values[values.Length - 1 - trim] - values[trim];
+        if (span > 1.2 || drift > .45 || Math.Abs(angle - values[half]) > 1.2)
+        {
+            Hint = $"Ustabilizuj telefon. Rozrzut {span:F1}°, zmiana {drift:F1}°.";
+            return;
+        }
+        Reading = values.Skip(trim).Take(values.Length - 2 * trim).Average();
+        Hint = Math.Abs(Reading.Value) > ReferenceLimit ? "Wzorzec poza zakresem ±5°." : "Odczyt stabilny.";
     }
 }
