@@ -78,4 +78,35 @@ public class CamberTests
         meter.Add(1300, Vector3.UnitY, .25f);
         Assert.Null(meter.Preview);
     }
+
+    [Fact]
+    public void DisplaySurvivesMotionButCannotBeSavedOrUsedAsZero()
+    {
+        var m = new CamberMeter();
+        m.Track(100, Vector3.UnitY);
+        m.Track(200, new Vector3(0, 1, .1f));
+        m.ResetWindow();
+        Assert.InRange(m.Display(200)!.Value, -5d, -1d);
+        m.ZeroFromButton(200);
+        Assert.True(m.Pending);
+        Assert.Null(m.Camber);
+        Assert.Null(m.Display(451));
+    }
+
+    [Fact]
+    public void ButtonUsesStableReferenceImmediately()
+    {
+        var m = new CamberMeter();
+        for (int i = 0; i <= 5; i++)
+        {
+            var g = new Vector3(0, 1, .04f);
+            m.Track(i * 100, g);
+            m.Add(i * 100, g, 0);
+        }
+        m.ZeroFromButton(500);
+        Assert.True(m.Calibrated);
+        Assert.False(m.Pending);
+        Assert.Equal(0d, m.Display(500)!.Value, 4);
+        Assert.Null(m.Camber);
+    }
 }
