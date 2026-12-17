@@ -1,14 +1,16 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace RCsetup.Data;
 
-/// <summary>Serializacja wartości pól setupu (słownik ID pola → wartość tekstowa) do JSON.</summary>
+[JsonSerializable(typeof(Dictionary<string, string>), TypeInfoPropertyName = "Values")]
+internal partial class SetupContext : JsonSerializerContext { }
+
 public static class SetupJson
 {
     public static string Serialize(IReadOnlyDictionary<string, string> values) =>
-        JsonSerializer.Serialize(values);
+        JsonSerializer.Serialize(new Dictionary<string, string>(values), SetupContext.Default.Values);
 
     public static IReadOnlyDictionary<string, string> Deserialize(string json) =>
-        JsonSerializer.Deserialize<Dictionary<string, string>>(json)
-        ?? new Dictionary<string, string>();
+        JsonSerializer.Deserialize(json, SetupContext.Default.Values) ?? new Dictionary<string, string>();
 }

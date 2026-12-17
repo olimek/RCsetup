@@ -9,4 +9,5 @@ public sealed record Setup(
     string TemplateId,
     int TemplateVersion,
     IReadOnlyDictionary<string, string> Values,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    string Name = "");

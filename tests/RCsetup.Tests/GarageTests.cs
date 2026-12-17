@@ -1,0 +1,81 @@
+using Microsoft.Data.Sqlite;
+using RCsetup.Data;
+using RCsetup.Domain;
+using RCsetup.Logic;
+using Xunit;
+
+namespace RCsetup.Tests;
+
+public class GarageTests
+{
+    [Theory]
+    [InlineData("mc3.json", 81)]
+    [InlineData("rdx.json", 4)]
+    public void TemplatesAreBundled(string file, int count) =>
+        Assert.Equal(count, Chassis.Load("test", file).Template.Fields.Count);
+
+    [Theory]
+    [InlineData("pinion_teeth", "20,5", false, "")]
+    [InlineData("spur_teeth", "0", false, "")]
+    [InlineData("internal_ratio", "2,60", true, "2.6")]
+    [InlineData("internal_ratio", "NaN", false, "")]
+    [InlineData("ride_height_front_mm", "-1", false, "")]
+    [InlineData("ride_height_front_mm", "", true, "")]
+    public void CheckNumbers(string id, string raw, bool valid, string expected)
+    {
+        var field = Chassis.Load("RDX", "rdx.json").Template.Fields.Single(f => f.Id == id);
+        Assert.Equal(valid, SetupForm.Normalize(field, raw, out var value));
+        if (valid) Assert.Equal(expected, value);
+    }
+
+    [Fact]
+    public void RatioOverrideAndComparison()
+    {
+        var t = Chassis.Load("RDX", "rdx.json").Template;
+        var a = new Setup(Guid.NewGuid(), t.Id, t.Version,
+            new Dictionary<string, string> { ["spur_teeth"] = "80", ["pinion_teeth"] = "20" },
+            DateTimeOffset.UtcNow);
+        var b = a with { Values = new Dictionary<string, string>(a.Values) { ["internal_ratio"] = "2.5" } };
+        Assert.Contains("niepotwierdzone", SetupForm.Fdr(a, t));
+        Assert.Equal("FDR  10", SetupForm.Fdr(b, t));
+        Assert.Equal("internal_ratio", Assert.Single(SetupComparer.Compare(a, b)).FieldId);
+        Assert.Null(FdrCalculator.Calculate(80, 0, 2.6));
+    }
+
+    [Fact]
+    public void LegacyDatabaseSurvivesUpgradeAndEditing()
+    {
+        var path = Path.GetTempFileName();
+        var id = Guid.NewGuid();
+        try
+        {
+            using (var db = new SqliteConnection($"Data Source={path}"))
+            {
+                db.Open();
+                using var cmd = db.CreateCommand();
+                cmd.CommandText = """
+                    CREATE TABLE Setups(Id TEXT PRIMARY KEY, TemplateId TEXT, TemplateVersion INTEGER,
+                        ValuesJson TEXT, CreatedAt TEXT);
+                    INSERT INTO Setups VALUES($id,'reve-d-rdx',1,'{"pinion_teeth":"20"}','2026-12-17T10:00:00+00:00');
+                    """;
+                cmd.Parameters.AddWithValue("$id", id.ToString());
+                cmd.ExecuteNonQuery();
+            }
+            var repo = new SetupRepository(path);
+            var old = Assert.Single(repo.ListByTemplate("reve-d-rdx"));
+            Assert.Equal("", old.Name);
+            repo.Save(old with { Name = "Próba" });
+            repo = new SetupRepository(path);
+            Assert.Equal("Próba", repo.Get(id)!.Name);
+            Assert.Equal("20", Assert.Single(repo.ListByTemplate("reve-d-rdx")).Values["pinion_teeth"]);
+            Assert.Empty(repo.ListByTemplate("reve-d-mc3"));
+            repo.Delete(id);
+            Assert.Null(repo.Get(id));
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            File.Delete(path);
+        }
+    }
+}

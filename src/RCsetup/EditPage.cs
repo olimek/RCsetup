@@ -1,0 +1,162 @@
+using RCsetup.Data;
+using RCsetup.Domain;
+using RCsetup.Logic;
+
+namespace RCsetup;
+
+internal sealed class EditPage : ContentPage
+{
+    private readonly SetupRepository repository;
+    private readonly ChassisTemplate template;
+    private readonly Setup original;
+    private readonly Dictionary<string, string> draft;
+    private readonly Entry name = Ui.Input("Np. Beton • trening 01");
+    private readonly Picker section = Ui.Select("Sekcja");
+    private readonly VerticalStackLayout fields = new() { Spacing = 14 };
+    private readonly Label fdr = Ui.Text("", 16, true);
+    private readonly ScrollView scroll = new();
+    private readonly string[] sections;
+    private bool saving;
+
+    public EditPage(SetupRepository repository, Chassis chassis, Setup? setup)
+    {
+        this.repository = repository;
+        template = chassis.Template;
+        original = setup ?? new Setup(Guid.NewGuid(), template.Id, template.Version,
+            new Dictionary<string, string>(), DateTimeOffset.UtcNow);
+        draft = new(original.Values);
+        name.Text = original.Name;
+        Title = chassis.Name;
+        BackgroundColor = Ui.Paper;
+        sections = template.Fields.Select(f => f.Section).Distinct().ToArray();
+        section.ItemsSource = sections.Select(s => s switch
+        {
+            "General" => "Ogólne", "Drive" => "Napęd", "Front" => "Przód", "Rear" => "Tył",
+            "Front shock" => "Amortyzatory przednie", "Rear shock" => "Amortyzatory tylne",
+            "Chassis" => "Podwozie", "Wheel" => "Koła", "Electrical" => "Elektronika i napęd",
+            _ => s
+        }).ToList();
+        scroll.Content = new VerticalStackLayout
+        {
+            Padding = 16, Spacing = 12,
+            Children = { Ui.Text("Nazwa konfiguracji", 17, true), name, fdr,
+                Ui.Text("Sekcja", 17, true), section, Ui.Card(fields) }
+        };
+        var save = Ui.Action("Zapisz konfigurację", Save, true);
+        Content = new Grid
+        {
+            RowDefinitions = { new RowDefinition(GridLength.Star), new RowDefinition(GridLength.Auto) },
+            Children = { scroll, save }
+        };
+        save.Margin = new Thickness(16, 8);
+        Grid.SetRow(save, 1);
+        section.SelectedIndexChanged += (_, _) => Render();
+        section.SelectedIndex = 0;
+        UpdateFdr();
+    }
+
+    private void UpdateFdr()
+    {
+        var normalized = new Dictionary<string, string>();
+        foreach (var f in template.Fields.Where(f => f.Id is "internal_ratio" or "spur_teeth" or "pinion_teeth"))
+        {
+            if (!draft.TryGetValue(f.Id, out var raw)) continue;
+            if (!SetupForm.Normalize(f, raw, out var value)) { fdr.Text = "FDR  —"; return; }
+            normalized[f.Id] = value;
+        }
+        fdr.Text = SetupForm.Fdr(original with { Values = normalized }, template);
+    }
+
+    private void Change(string id, string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) draft.Remove(id);
+        else draft[id] = value;
+        if (id is "internal_ratio" or "spur_teeth" or "pinion_teeth") UpdateFdr();
+    }
+
+    private void Render()
+    {
+        fields.Clear();
+        if (section.SelectedIndex < 0) return;
+        foreach (var f in template.Fields.Where(f => f.Section == sections[section.SelectedIndex]))
+        {
+            draft.TryGetValue(f.Id, out var value);
+            var group = new VerticalStackLayout { Spacing = 3 };
+            group.Add(Ui.Text($"{f.Labels["pl"]} {f.Unit}", 15, true));
+            if (f.Type is FieldType.Choice or FieldType.Checkbox)
+            {
+                var options = f.Type == FieldType.Checkbox ? new[] { "true", "false" } : f.Choices!.ToArray();
+                var picker = Ui.Select("Brak wartości");
+                picker.Items.Add("Brak wartości");
+                foreach (var option in options) picker.Items.Add(option);
+                picker.SelectedIndex = Array.IndexOf(options, value) + 1;
+                picker.SelectedIndexChanged += (_, _) =>
+                    Change(f.Id, picker.SelectedIndex > 0 ? options[picker.SelectedIndex - 1] : null);
+                group.Add(picker);
+            }
+            else if (f.Id == "memo")
+            {
+                var memo = new Editor { Text = value, TextColor = Ui.Ink, HeightRequest = 112 };
+                memo.TextChanged += (_, e) => Change(f.Id, e.NewTextValue);
+                group.Add(memo);
+            }
+            else
+            {
+                var input = Ui.Input(f.Id == "internal_ratio" && template.InternalRatio is double r
+                    ? $"Domyślnie {r} (niepotwierdzone)" : "—");
+                input.Text = value;
+                if (f.Id is "spur_teeth" or "pinion_teeth") input.Keyboard = Keyboard.Numeric;
+                input.TextChanged += (_, e) => Change(f.Id, e.NewTextValue);
+                group.Add(input);
+            }
+            fields.Add(group);
+        }
+    }
+
+    protected override bool OnBackButtonPressed()
+    {
+        if (saving) return true;
+        return base.OnBackButtonPressed();
+    }
+
+    private async Task Save()
+    {
+        if (string.IsNullOrWhiteSpace(name.Text))
+        {
+            await scroll.ScrollToAsync(0, 0, false);
+            name.Focus();
+            await DisplayAlertAsync("Brak nazwy", "Podaj nazwę konfiguracji.", "OK");
+            return;
+        }
+        var values = new Dictionary<string, string>(draft);
+        foreach (var field in template.Fields)
+        {
+            if (!draft.TryGetValue(field.Id, out var raw)) continue;
+            if (!SetupForm.Normalize(field, raw, out var value))
+            {
+                section.SelectedIndex = Array.IndexOf(sections, field.Section);
+                var hint = field.Id is "spur_teeth" or "pinion_teeth"
+                    ? "Podaj dodatnią, całkowitą liczbę zębów." : "Sprawdź wartość i dopuszczalny zakres.";
+                await DisplayAlertAsync(field.Labels["pl"], hint, "OK");
+                return;
+            }
+            values[field.Id] = value;
+        }
+        var result = original with { Name = name.Text.Trim(), Values = values };
+        saving = true;
+        scroll.IsEnabled = false;
+        NavigationPage.SetHasBackButton(this, false);
+        try
+        {
+            await Task.Run(() => repository.Save(result));
+            await Navigation.PopAsync();
+        }
+        catch (Exception ex) { await DisplayAlertAsync("Błąd zapisu", ex.Message, "OK"); }
+        finally
+        {
+            saving = false;
+            scroll.IsEnabled = true;
+            NavigationPage.SetHasBackButton(this, true);
+        }
+    }
+}
