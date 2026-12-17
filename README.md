@@ -36,7 +36,7 @@ Przy otwarciu repozytorium sprawdza obecność kolumny Name i dodaje ją w razie
 
 ## Ograniczenia i weryfikacja
 
-RDX ma rozszerzony szablon roboczy oparty na wspólnych polach MC-III. Zgodność z kartą producenta wymaga sprawdzenia. Wersja 1 pozostaje zgodna z zapisami czteropolowymi. Wartość 2,6 jest niepotwierdzona. Dla MC-III trzeba podać własne przełożenie. Nazwy części i opcje wyboru zachowują brzmienie szablonu. Pola bez granic w JSON nie mają kontroli zakresów mechanicznych. Lista garażu ładuje wszystkie wpisy wybranego modelu.
+RDX ma rozszerzony szablon roboczy oparty na wspólnych polach MC-III. Zgodność z kartą producenta wymaga sprawdzenia. Wersja 1 pozostaje zgodna z zapisami czteropolowymi. Seryjne przełożenie wewnętrzne RDX wynosi 2,600 według [tabeli Rêve D](https://teamreved.com/wp-content/uploads/2023/01/RDX_Gear.pdf). MC-III domyślnie używa tego samego przełożenia zgodnie z potwierdzeniem właściciela projektu. W obu szablonach można wpisać własne przełożenie dla zmodyfikowanego napędu. Nazwy części i opcje wyboru zachowują brzmienie szablonu. Pola bez granic w JSON nie mają kontroli zakresów mechanicznych. Lista garażu ładuje wszystkie wpisy wybranego modelu.
 
 Przeprowadzono niezależną kontrolę JSON i XML oraz wykonano zapytania SQL z repozytorium w SQLite. Workflow CI wykonuje testy xUnit i buduje APK oraz AAB. Podpisywanie wydania i działanie na urządzeniu wymagają osobnej weryfikacji.
 
@@ -44,7 +44,7 @@ Przeprowadzono niezależną kontrolę JSON i XML oraz wykonano zapytania SQL z r
 dotnet test tests/RCsetup.Tests/RCsetup.Tests.csproj -c Release
 ```
 
-Próba na telefonie powinna objąć zapis RDX z 80 i 20 zębami (FDR 10,4 z ostrzeżeniem), kopię z przełożeniem 2,5 (FDR 10), porównanie jednego zmienionego pola, restart i usunięcie kopii. Dla MC-III sprawdź zachowanie notatki po zmianie sekcji, wpisanie ujemnego kąta oraz odrzucenie ułamkowej liczby zębów.
+Próba na telefonie powinna objąć zapis RDX i MC-III z kołem głównym 80 zębów i zębatką silnika 20 zębów (FDR 10,4 bez ostrzeżenia), kopię z przełożeniem 2,5 (FDR 10), porównanie jednego zmienionego pola, restart i usunięcie kopii. Dla MC-III sprawdź zachowanie notatki po zmianie sekcji, wpisanie ujemnego kąta oraz odrzucenie ułamkowej liczby zębów.
 
 ## Wymagania (do zweryfikowania na docelowym środowisku)
 

@@ -2,9 +2,9 @@
   "id": "reve-d-mc3",
   "name": "Rêve D MC-III",
   "version": 1,
-  "internalRatio": null,
-  "internalRatioConfirmed": false,
-  "internalRatioSource": "Brak w karcie MC-III. MC-III to zestaw konwersji do RDX; przełożenie nie zostało potwierdzone. Wpisz wartość w polu internal_ratio.",
+  "internalRatio": 2.6,
+  "internalRatioConfirmed": true,
+  "internalRatioSource": "Potwierdzenie właściciela RCsetup: MC-III zachowuje seryjne przełożenie wewnętrzne RDX (2,600).",
   "fields": [
     {
       "id": "date",

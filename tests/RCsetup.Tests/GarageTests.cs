@@ -48,15 +48,30 @@ public class GarageTests
         Assert.Empty(SetupComparer.Rows(a, rdx, a, rdx));
     }
 
-    [Fact]
-    public void RatioOverrideAndComparison()
+    [Theory]
+    [InlineData("rdx.json", "80", 10.40)]
+    [InlineData("rdx.json", "84", 10.92)]
+    [InlineData("mc3.json", "80", 10.40)]
+    [InlineData("mc3.json", "84", 10.92)]
+    public void DefaultRatioMatchesExpectedFdr(string file, string spur, double expected)
     {
-        var t = Chassis.Load("RDX", "rdx.json").Template;
+        var template = Chassis.Load("test", file).Template;
+        var setup = new Setup(Guid.NewGuid(), template.Id, template.Version,
+            new Dictionary<string, string> { ["spur_teeth"] = spur, ["pinion_teeth"] = "20" },
+            DateTimeOffset.UtcNow);
+        Assert.Equal($"FDR  {expected:0.###}", SetupForm.Fdr(setup, template));
+    }
+
+    [Theory]
+    [InlineData("rdx.json")]
+    [InlineData("mc3.json")]
+    public void RatioOverrideAndComparison(string file)
+    {
+        var t = Chassis.Load("test", file).Template;
         var a = new Setup(Guid.NewGuid(), t.Id, t.Version,
             new Dictionary<string, string> { ["spur_teeth"] = "80", ["pinion_teeth"] = "20" },
             DateTimeOffset.UtcNow);
         var b = a with { Values = new Dictionary<string, string>(a.Values) { ["internal_ratio"] = "2.5" } };
-        Assert.Contains("niepotwierdzone", SetupForm.Fdr(a, t));
         Assert.Equal("FDR  10", SetupForm.Fdr(b, t));
         Assert.Equal("internal_ratio", Assert.Single(SetupComparer.Compare(a, b)).FieldId);
         Assert.Null(FdrCalculator.Calculate(80, 0, 2.6));

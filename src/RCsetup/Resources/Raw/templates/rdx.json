@@ -3,8 +3,8 @@
   "name": "Rêve D RDX",
   "version": 1,
   "internalRatio": 2.6,
-  "internalRatioConfirmed": false,
-  "internalRatioSource": "sodialed.com (źródło wtórne); oficjalna instrukcja Rêve D RDX nie podaje wartości. Do pomiaru przez właściciela.",
+  "internalRatioConfirmed": true,
+  "internalRatioSource": "Rêve D: oficjalna tabela przełożeń RDX, https://teamreved.com/wp-content/uploads/2023/01/RDX_Gear.pdf",
   "fields": [
     { "id": "spur_teeth", "section": "Drive", "type": "Number", "unit": "T", "min": 1,
       "labels": { "pl": "Zębatka główna (spur)", "en": "Spur gear", "de": "Hauptzahnrad (Spur)" } },
