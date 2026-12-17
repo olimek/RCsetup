@@ -1,0 +1,17 @@
+{
+  "id": "reve-d-rdx",
+  "version": 1,
+  "internalRatio": 2.6,
+  "internalRatioConfirmed": false,
+  "internalRatioSource": "sodialed.com (źródło wtórne); oficjalna instrukcja Rêve D RDX nie podaje wartości. Do pomiaru przez właściciela.",
+  "fields": [
+    { "id": "spur_teeth", "section": "Drive", "type": "Number", "unit": "T", "min": 1,
+      "labels": { "pl": "Zębatka główna (spur)", "en": "Spur gear", "de": "Hauptzahnrad (Spur)" } },
+    { "id": "pinion_teeth", "section": "Drive", "type": "Number", "unit": "T", "min": 1,
+      "labels": { "pl": "Zębnik (pinion)", "en": "Pinion", "de": "Motorritzel (Pinion)" } },
+    { "id": "internal_ratio", "section": "Drive", "type": "Number", "min": 0.1,
+      "labels": { "pl": "Przełożenie wewnętrzne", "en": "Internal ratio", "de": "Interne Übersetzung" } },
+    { "id": "ride_height_front_mm", "section": "Front", "type": "Number", "unit": "mm", "min": 0,
+      "labels": { "pl": "Prześwit przód", "en": "Front ride height", "de": "Bodenfreiheit vorne" } }
+  ]
+}

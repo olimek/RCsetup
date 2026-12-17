@@ -40,9 +40,13 @@ public static class TemplateJson
         public string Id { get; set; } = "";
         public int Version { get; set; }
         public List<FieldDto> Fields { get; set; } = new();
+        public double? InternalRatio { get; set; }
+        public bool InternalRatioConfirmed { get; set; }
+        public string? InternalRatioSource { get; set; }
 
         public ChassisTemplate ToDomain() => new(
-            Id, Version, Fields.Select(f => f.ToDomain()).ToList());
+            Id, Version, Fields.Select(f => f.ToDomain()).ToList(),
+            InternalRatio, InternalRatioConfirmed, InternalRatioSource);
     }
 
     private sealed class FieldDto
