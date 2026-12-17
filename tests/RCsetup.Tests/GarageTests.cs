@@ -152,4 +152,37 @@ public class GarageTests
             File.Delete(path);
         }
     }
+
+    [Fact]
+    public void SeparateWheelsRoundTripAndRejoinIndependently()
+    {
+        var t = Chassis.Load("test", "universal.json").Template;
+        var data = new Dictionary<string,string> { ["camber_front_deg"] = "-3",
+            ["shock_oil_front"] = "150 cSt", ["camber_rear_deg"] = "-1" };
+        var legacy = new Setup(Guid.NewGuid(), t.Id, t.Version,
+            new Dictionary<string,string>(data), DateTimeOffset.UtcNow) { Name = "test" };
+        Wheels.SetMode(data, t, "Front", true);
+        Assert.Equal("-3", data["camber_front_deg_left"]);
+        Assert.Equal("-1", data["camber_rear_deg"]);
+        Assert.Empty(SetupComparer.Rows(legacy, t, legacy with { Values = data }, t));
+        data["camber_front_deg_right"] = "-4";
+        Wheels.SetMode(data, t, "Rear", true);
+        data["camber_rear_deg_left"] = "-2";
+        var path = Path.GetTempFileName();
+        try
+        {
+            var repo = new SetupRepository(path);
+            repo.Save(legacy with { Values = data });
+            var saved = repo.Get(legacy.Id)!;
+            Assert.Equal(2, SetupComparer.Rows(legacy, t, saved, t).Count);
+            var copy = new Dictionary<string,string>(saved.Values);
+            Assert.Equal(23, Wheels.Expand(t, copy).Count());
+            Wheels.SetMode(copy, t, "Front", false, true);
+            Assert.Equal("-4", copy["camber_front_deg"]);
+            Assert.Equal("150 cSt", copy["shock_oil_front"]);
+            Assert.Equal("-2", copy["camber_rear_deg_left"]);
+            Assert.False(copy.ContainsKey("camber_front_deg_left"));
+        }
+        finally { SqliteConnection.ClearAllPools(); File.Delete(path); }
+    }
 }

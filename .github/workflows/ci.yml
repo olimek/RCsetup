@@ -44,20 +44,27 @@ jobs:
         run: >
           dotnet publish src/RCsetup/RCsetup.csproj
           -f net10.0-android36.0 -c Release
-          -p:AndroidPackageFormat=apk
+          -p:AndroidPackageFormats=apk
           -o artifacts/apk
 
-      - name: Build Release AAB
-        run: >
-          dotnet publish src/RCsetup/RCsetup.csproj
-          -f net10.0-android36.0 -c Release
-          -p:AndroidPackageFormat=aab
-          -o artifacts/aab
+      - name: Verify signed APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          packages=(artifacts/apk/*-Signed.apk)
+          if (( ${#packages[@]} != 1 )); then
+            echo "::error::Expected exactly one signed APK"
+            exit 1
+          fi
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
+          "$signer" verify "${packages[0]}"
+          cp "${packages[0]}" artifacts/RCsetup-Signed.apk
 
-      - name: Upload unsigned build outputs
-        uses: actions/upload-artifact@v4
+      - name: Upload signed APK
+        uses: actions/upload-artifact@v7
         with:
-          name: android-release-unsigned
-          path: artifacts/
+          path: artifacts/RCsetup-Signed.apk
+          archive: false
           if-no-files-found: error
           retention-days: 14

@@ -22,8 +22,8 @@ public static class SetupComparer
         var rows = new List<ComparisonRow>();
         foreach (var field in first.Fields.Concat(second.Fields).DistinctBy(f => f.Id))
         {
-            a.Values.TryGetValue(field.Id, out var x);
-            b.Values.TryGetValue(field.Id, out var y);
+            var x = Wheels.ForComparison(a, field);
+            var y = Wheels.ForComparison(b, field);
             bool inLeft = left.ContainsKey(field.Id), inRight = right.ContainsKey(field.Id);
             if (first.Id == second.Id && x == y) continue;
             rows.Add(new(field, x, y, inLeft, inRight));

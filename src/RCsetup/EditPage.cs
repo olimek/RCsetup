@@ -17,6 +17,38 @@ internal sealed class EditPage : ContentPage
     private readonly ScrollView scroll = new();
     private readonly string[] sections;
     private bool saving;
+    private readonly WheelMap? map;
+
+    private async Task ToggleAxle(string axle)
+    {
+        bool split = Wheels.Split(draft, axle);
+        bool right = false;
+        if (split)
+        {
+            var choice = await DisplayActionSheetAsync("Którą stronę zachować dla całej osi? Zastąpi wszystkie pola drugiej strony.",
+                "Anuluj", null, "Lewą", "Prawą");
+            if (choice is not ("Lewą" or "Prawą")) return;
+            right = choice == "Prawą";
+        }
+        Wheels.SetMode(draft, template, axle, !split, right);
+        section.SelectedIndex = Array.IndexOf(sections, axle);
+        Render();
+        map?.UpdateValues();
+    }
+
+    private Task Measure(string axle, bool right)
+    {
+        bool front = axle == "Front";
+        bool split = Wheels.Split(draft, axle);
+        var key = Wheels.Key(front ? "camber_front_deg" : "camber_rear_deg", split, right);
+        var title = split ? (front ? "F" : "R") + (right ? "R" : "L")
+            : front ? "Przód • oba koła" : "Tył • oba koła";
+        return Navigation.PushAsync(new CamberPage(title, result =>
+        {
+            Change(key, result);
+            Render();
+        }));
+    }
 
     public EditPage(SetupRepository repository, Chassis chassis, Setup? setup)
     {
@@ -42,6 +74,11 @@ internal sealed class EditPage : ContentPage
             Children = { Ui.Text("Nazwa konfiguracji", 17, true), name, fdr,
                 Ui.Text("Sekcja", 17, true), section, Ui.Card(fields) }
         };
+        if (template.Id == "universal-drift")
+        {
+            map = new WheelMap(draft, Measure, ToggleAxle);
+            ((VerticalStackLayout)scroll.Content).Children.Insert(3, Ui.Card(map));
+        }
         var save = Ui.Action("Zapisz konfigurację", Save, true);
         Content = new Grid
         {
@@ -72,6 +109,7 @@ internal sealed class EditPage : ContentPage
     {
         if (string.IsNullOrWhiteSpace(value)) draft.Remove(id);
         else draft[id] = value;
+        if (id.StartsWith("camber_")) map?.UpdateValues();
         if (id is "internal_ratio" or "spur_teeth" or "pinion_teeth") UpdateFdr();
     }
 
@@ -79,7 +117,7 @@ internal sealed class EditPage : ContentPage
     {
         fields.Clear();
         if (section.SelectedIndex < 0) return;
-        foreach (var f in template.Fields.Where(f => f.Section == sections[section.SelectedIndex]))
+        foreach (var f in Wheels.Expand(template, draft).Where(f => f.Section == sections[section.SelectedIndex]))
         {
             draft.TryGetValue(f.Id, out var value);
             var group = new VerticalStackLayout { Spacing = 3 };
@@ -116,6 +154,9 @@ internal sealed class EditPage : ContentPage
                 if (f.Id is "spur_teeth" or "pinion_teeth") input.Keyboard = Keyboard.Numeric;
                 input.TextChanged += (_, e) => Change(f.Id, e.NewTextValue);
                 group.Add(input);
+                if (map is null && (f.Id is "camber_front_deg" or "camber_rear_deg"))
+                    group.Add(Ui.Action("Zmierz telefonem", () =>
+                        Navigation.PushAsync(new CamberPage(f.Labels["pl"], result => input.Text = result))));
             }
             fields.Add(group);
         }
@@ -137,7 +178,7 @@ internal sealed class EditPage : ContentPage
             return;
         }
         var values = new Dictionary<string, string>(draft);
-        foreach (var field in template.Fields)
+        foreach (var field in Wheels.Expand(template, draft))
         {
             if (!draft.TryGetValue(field.Id, out var raw)) continue;
             if (!SetupForm.Normalize(field, raw, out var value))
