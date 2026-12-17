@@ -11,7 +11,7 @@ public class GarageTests
     [Theory]
     [InlineData("mc3.json", 81)]
     [InlineData("rdx.json", 29)]
-    [InlineData("universal.json", 14)]
+    [InlineData("universal.json", 84)]
     public void TemplatesAreBundled(string file, int count) =>
         Assert.Equal(count, Chassis.Load("test", file).Template.Fields.Count);
 
@@ -83,7 +83,11 @@ public class GarageTests
     {
         var template = Chassis.Discover()[0].Template;
         Assert.Equal("universal-drift", template.Id);
-        Assert.DoesNotContain(template.Fields, f => f.Id is "spur_teeth" or "toe_front_deg");
+        Assert.DoesNotContain(template.Fields, f => f.Id == "toe_front_deg");
+        Assert.Contains(template.Fields, f => f.Id == "ackermann_deg");
+        foreach (var legacy in Chassis.Discover().Where(c => c.Template.Id != template.Id))
+            foreach (var f in legacy.Template.Fields.Where(f => !f.Id.StartsWith("toe_")))
+                Assert.Contains(template.Fields, x => x.Id == f.Id);
         var camber = template.Fields.Single(f => f.Id == "camber_front_deg");
         Assert.True(SetupForm.Normalize(camber, "-3,5", out var angle));
         Assert.Equal("-3.5", angle);
@@ -114,6 +118,28 @@ public class GarageTests
             SqliteConnection.ClearAllPools();
             File.Delete(path);
         }
+    }
+
+    [Theory]
+    [InlineData("Rêve D RDX", 2.6)]
+    [InlineData("Rêve D MC-III", 2.6)]
+    [InlineData("Własne", null)]
+    public void UniversalRatioFollowsModel(string model, double? expected)
+    {
+        var t = Chassis.Load("", "universal.json").Template;
+        var s = new Setup(Guid.NewGuid(), t.Id, t.Version,
+            new Dictionary<string, string> { ["chassis_model"] = model }, DateTimeOffset.UtcNow);
+        Assert.Equal(expected, FdrCalculator.EffectiveInternalRatio(s, t).Ratio);
+    }
+
+    [Fact]
+    public void SteeringSignsAndWrap()
+    {
+        Assert.Equal(2d, SteeringMath.Toe(SteeringMath.Delta(-179, 179), false));
+        Assert.Equal(2d, SteeringMath.Toe(SteeringMath.Delta(179, -179), true));
+        Assert.Equal(-2d, SteeringMath.Toe(2, true));
+        Assert.Equal(8d, SteeringMath.Ackermann(-55, -47));
+        Assert.Equal(-8d, SteeringMath.Ackermann(47, 55));
     }
 
     [Fact]

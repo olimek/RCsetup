@@ -23,7 +23,11 @@ public sealed class MainPage : ContentPage
         this.services = services;
         Title = "RCsetup";
         BackgroundColor = Ui.Paper;
-        add = Ui.Action("+  Nowa konfiguracja", () => Edit(null), true);
+        add = Ui.Action("+  Nowa konfiguracja", async () =>
+        {
+            models.SelectedIndex = Array.FindIndex(catalog, c => c.Template.Id == "universal-drift");
+            await Edit(null);
+        }, true);
         compare = Ui.Action("Porównaj konfiguracje", Compare);
         add.IsEnabled = compare.IsEnabled = false;
         scroll.Content = new VerticalStackLayout
@@ -49,7 +53,7 @@ public sealed class MainPage : ContentPage
             {
                 catalog = await Task.Run(Chassis.Discover);
                 repository = await Task.Run(() => services.GetRequiredService<SetupRepository>());
-                models.ItemsSource = catalog.Select(c => c.Name).ToList();
+                models.ItemsSource = catalog.Select(c => c.Template.Id == "universal-drift" ? "Moje konfiguracje" : "Archiwum • " + c.Name).ToList();
                 models.SelectedIndex = 0;
             }
             else await Refresh();

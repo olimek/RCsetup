@@ -36,10 +36,34 @@ internal sealed class EditPage : ContentPage
             "Chassis" => "Podwozie", "Wheel" => "Koła", "Electrical" => "Elektronika i napęd",
             _ => s
         }).ToList();
+        var model = new VerticalStackLayout { Spacing = 6, IsVisible = template.Id == "universal-drift" };
+        if (model.IsVisible)
+        {
+            Title = "Konfiguracja RC Drift";
+            var picker = Ui.Select("Wybierz podwozie");
+            var options = new[] { "Rêve D RDX", "Rêve D MC-III", "Yokomo YD-2", "Yokomo RD2.0",
+                "MST RMX 2.5", "3Racing Sakura D5", "Inne / własne" };
+            picker.ItemsSource = options;
+            var custom = Ui.Input("Producent i model");
+            var current = draft.GetValueOrDefault("chassis_model");
+            var index = Array.IndexOf(options, current);
+            custom.IsVisible = index < 0 && current != null;
+            if (custom.IsVisible) custom.Text = current;
+            picker.SelectedIndex = custom.IsVisible ? options.Length - 1 : index;
+            custom.TextChanged += (_, e) => { if (custom.IsVisible) Change("chassis_model", e.NewTextValue); };
+            picker.SelectedIndexChanged += (_, _) =>
+            {
+                custom.IsVisible = picker.SelectedIndex == options.Length - 1;
+                Change("chassis_model", custom.IsVisible ? custom.Text : picker.SelectedItem as string);
+            };
+            model.Add(Ui.Text("Podwozie", 17, true));
+            model.Add(picker);
+            model.Add(custom);
+        }
         scroll.Content = new VerticalStackLayout
         {
             Padding = 16, Spacing = 12,
-            Children = { Ui.Text("Nazwa konfiguracji", 17, true), name, fdr,
+            Children = { Ui.Text("Nazwa konfiguracji", 17, true), name, model, fdr,
                 Ui.Text("Sekcja", 17, true), section, Ui.Card(fields) }
         };
         var save = Ui.Action("Zapisz konfigurację", Save, true);
@@ -59,7 +83,7 @@ internal sealed class EditPage : ContentPage
     private void UpdateFdr()
     {
         var normalized = new Dictionary<string, string>();
-        foreach (var f in template.Fields.Where(f => f.Id is "internal_ratio" or "spur_teeth" or "pinion_teeth"))
+        foreach (var f in template.Fields.Where(f => f.Id is "chassis_model" or "internal_ratio" or "spur_teeth" or "pinion_teeth"))
         {
             if (!draft.TryGetValue(f.Id, out var raw)) continue;
             if (!SetupForm.Normalize(f, raw, out var value)) { fdr.Text = "FDR  —"; return; }
@@ -72,7 +96,7 @@ internal sealed class EditPage : ContentPage
     {
         if (string.IsNullOrWhiteSpace(value)) draft.Remove(id);
         else draft[id] = value;
-        if (id is "internal_ratio" or "spur_teeth" or "pinion_teeth") UpdateFdr();
+        if (id is "chassis_model" or "internal_ratio" or "spur_teeth" or "pinion_teeth") UpdateFdr();
     }
 
     private void Render()
@@ -81,6 +105,7 @@ internal sealed class EditPage : ContentPage
         if (section.SelectedIndex < 0) return;
         foreach (var f in template.Fields.Where(f => f.Section == sections[section.SelectedIndex]))
         {
+            if (f.Id == "chassis_model") continue;
             draft.TryGetValue(f.Id, out var value);
             var group = new VerticalStackLayout { Spacing = 3 };
             group.Add(Ui.Text($"{f.Labels["pl"]} {f.Unit}", 15, true));
@@ -119,6 +144,10 @@ internal sealed class EditPage : ContentPage
                 if (f.Id is "camber_front_deg" or "camber_rear_deg")
                     group.Add(Ui.Action("Zmierz telefonem", () =>
                         Navigation.PushAsync(new CamberPage(f.Labels["pl"], result => input.Text = result))));
+                if (f.Id is "toe_front_per_wheel_deg" or "toe_rear_per_wheel_deg" or "ackermann_deg")
+                    group.Add(Ui.Action("Zmierz telefonem", () =>
+                        Navigation.PushAsync(new SteeringPage(f.Labels["pl"], f.Id == "ackermann_deg",
+                            result => input.Text = result))));
             }
             fields.Add(group);
         }
