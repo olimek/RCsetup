@@ -10,7 +10,7 @@ public class GarageTests
 {
     [Theory]
     [InlineData("mc3.json", 81)]
-    [InlineData("rdx.json", 4)]
+    [InlineData("rdx.json", 29)]
     public void TemplatesAreBundled(string file, int count) =>
         Assert.Equal(count, Chassis.Load("test", file).Template.Fields.Count);
 
@@ -29,14 +29,49 @@ public class GarageTests
     }
 
     [Fact]
-    public void RatioOverrideAndComparison()
+    public void CatalogAndCrossChassisComparison()
     {
-        var t = Chassis.Load("RDX", "rdx.json").Template;
+        var models = Chassis.Discover();
+        var rdx = models.Single(c => c.Name == "Rêve D RDX").Template;
+        var mc = models.Single(c => c.Name == "Rêve D MC-III").Template;
+        Assert.Equal(1, rdx.Version);
+        var a = new Setup(Guid.NewGuid(), rdx.Id, rdx.Version,
+            new Dictionary<string, string> { ["pinion_teeth"] = "20" }, DateTimeOffset.UtcNow);
+        var b = new Setup(Guid.NewGuid(), mc.Id, mc.Version,
+            new Dictionary<string, string> { ["pinion_teeth"] = "20", ["gyro_gain"] = "48",
+                ["knuckle"] = "A" }, DateTimeOffset.UtcNow);
+        var rows = SetupComparer.Rows(a, rdx, b, mc);
+        Assert.Equal(29, rows.Count(r => r.InLeft && r.InRight));
+        Assert.Equal("gyro_gain", Assert.Single(rows.Where(r => r.Changed)).Field.Id);
+        Assert.False(rows.Single(r => r.Field.Id == "knuckle").InLeft);
+        Assert.False(SetupComparer.Rows(b, mc, a, rdx).Single(r => r.Field.Id == "knuckle").InRight);
+        Assert.Empty(SetupComparer.Rows(a, rdx, a, rdx));
+    }
+
+    [Theory]
+    [InlineData("rdx.json", "80", 10.40)]
+    [InlineData("rdx.json", "84", 10.92)]
+    [InlineData("mc3.json", "80", 10.40)]
+    [InlineData("mc3.json", "84", 10.92)]
+    public void DefaultRatioMatchesExpectedFdr(string file, string spur, double expected)
+    {
+        var template = Chassis.Load("test", file).Template;
+        var setup = new Setup(Guid.NewGuid(), template.Id, template.Version,
+            new Dictionary<string, string> { ["spur_teeth"] = spur, ["pinion_teeth"] = "20" },
+            DateTimeOffset.UtcNow);
+        Assert.Equal($"FDR  {expected:0.###}", SetupForm.Fdr(setup, template));
+    }
+
+    [Theory]
+    [InlineData("rdx.json")]
+    [InlineData("mc3.json")]
+    public void RatioOverrideAndComparison(string file)
+    {
+        var t = Chassis.Load("test", file).Template;
         var a = new Setup(Guid.NewGuid(), t.Id, t.Version,
             new Dictionary<string, string> { ["spur_teeth"] = "80", ["pinion_teeth"] = "20" },
             DateTimeOffset.UtcNow);
         var b = a with { Values = new Dictionary<string, string>(a.Values) { ["internal_ratio"] = "2.5" } };
-        Assert.Contains("niepotwierdzone", SetupForm.Fdr(a, t));
         Assert.Equal("FDR  10", SetupForm.Fdr(b, t));
         Assert.Equal("internal_ratio", Assert.Single(SetupComparer.Compare(a, b)).FieldId);
         Assert.Null(FdrCalculator.Calculate(80, 0, 2.6));

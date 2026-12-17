@@ -47,11 +47,7 @@ public sealed class MainPage : ContentPage
         {
             if (repository is null)
             {
-                catalog = await Task.Run(() => new[]
-                {
-                    Chassis.Load("Rêve D RDX", "rdx.json"),
-                    Chassis.Load("Rêve D MC-III", "mc3.json")
-                });
+                catalog = await Task.Run(Chassis.Discover);
                 repository = await Task.Run(() => services.GetRequiredService<SetupRepository>());
                 models.ItemsSource = catalog.Select(c => c.Name).ToList();
                 models.SelectedIndex = 0;
@@ -90,7 +86,7 @@ public sealed class MainPage : ContentPage
             items = records;
             summary.Text = $"Konfiguracje  {records.Count}    ·    Pola szablonu  {template.Fields.Count}";
             add.IsEnabled = true;
-            compare.IsEnabled = records.Count >= 2;
+            compare.IsEnabled = records.Count > 0 && (records.Count >= 2 || catalog.Length > 1);
             if (records.Count == 0)
                 cards.Add(Ui.Card(Ui.Text("Zapisz ustawienia bazowe. Po jeździe utwórz kopię, aby porównać zmiany.")));
             foreach (var s in records)
@@ -99,6 +95,10 @@ public sealed class MainPage : ContentPage
                 body.Add(Ui.Text(Ui.Name(s), 20, true));
                 body.Add(Ui.Text($"Utworzono {s.CreatedAt.ToLocalTime():dd.MM.yyyy HH:mm}"));
                 body.Add(Ui.Text(SetupForm.Fdr(s, template), 16, true));
+                var context = new[] { "driving_place", "track_surface", "tire" }
+                    .Select(key => s.Values.GetValueOrDefault(key)).Where(v => !string.IsNullOrWhiteSpace(v));
+                var details = string.Join("  ·  ", context);
+                if (details.Length > 0) body.Add(Ui.Text(details));
                 if (s.TemplateVersion == template.Version)
                 {
                     body.Add(Ui.Action("Edytuj", () => Edit(s)));
@@ -123,53 +123,24 @@ public sealed class MainPage : ContentPage
         catch (Exception ex) { if (request == revision) Failure(ex); }
     }
 
-    private Task Compare()
+    private async Task Compare()
     {
-        var records = items;
-        var template = Current.Template;
-        var left = Ui.Select("Pierwsza konfiguracja");
-        var right = Ui.Select("Druga konfiguracja");
-        var rows = new VerticalStackLayout { Spacing = 10 };
-        var labels = records.Select((s, i) => $"{i + 1}. {Ui.Name(s)}").ToList();
-        left.ItemsSource = right.ItemsSource = labels;
-        void Render(object? sender, EventArgs args)
+        var model = Current;
+        var current = items;
+        try
         {
-            rows.Clear();
-            if (left.SelectedIndex < 0 || right.SelectedIndex < 0) return;
-            if (left.SelectedIndex == right.SelectedIndex)
+            var options = await Task.Run(() => catalog.SelectMany(c =>
+                (c == model ? current : repository!.ListByTemplate(c.Template.Id))
+                .Where(s => s.TemplateVersion == c.Template.Version)
+                .Select(s => (Model: c, Record: s)))
+                .OrderByDescending(x => x.Model == model).ToList());
+            if (options.Count < 2)
             {
-                rows.Add(Ui.Text("Wybierz dwie różne konfiguracje."));
+                await DisplayAlertAsync("Porównanie", "Zapisz dwie konfiguracje w aktualnych szablonach. Mogą mieć różne podwozia.", "OK");
                 return;
             }
-            var a = records[left.SelectedIndex];
-            var b = records[right.SelectedIndex];
-            var differences = SetupComparer.Compare(a, b);
-            rows.Add(Ui.Text($"Różnice w polach  {differences.Count}", 20, true));
-            rows.Add(Ui.Text($"{SetupForm.Fdr(a, template)}  →  {SetupForm.Fdr(b, template)}"));
-            foreach (var d in differences)
-            {
-                var field = template.Fields.FirstOrDefault(f => f.Id == d.FieldId);
-                rows.Add(Ui.Card(new VerticalStackLayout
-                {
-                    Spacing = 6, Children =
-                    {
-                        Ui.Text($"{field?.Labels["pl"] ?? d.FieldId} {field?.Unit}", 15, true),
-                        Ui.Text($"{d.Left ?? "—"}  →  {d.Right ?? "—"}", 17)
-                    }
-                }));
-            }
+            await Navigation.PushAsync(new ComparisonPage(options));
         }
-        left.SelectedIndexChanged += Render;
-        right.SelectedIndexChanged += Render;
-        left.SelectedIndex = 0;
-        right.SelectedIndex = 1;
-        return Navigation.PushAsync(new ContentPage
-        {
-            Title = "Porównanie", BackgroundColor = Ui.Paper,
-            Content = new ScrollView { Content = new VerticalStackLayout
-            {
-                Padding = 18, Spacing = 12, Children = { Ui.Text(Current.Name, 22, true), left, right, rows }
-            } }
-        });
+        catch (Exception e) { await DisplayAlertAsync("Błąd porównania", e.Message, "OK"); }
     }
 }

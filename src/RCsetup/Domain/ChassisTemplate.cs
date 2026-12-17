@@ -11,4 +11,5 @@ public sealed record ChassisTemplate(
     IReadOnlyList<FieldDefinition> Fields,
     double? InternalRatio = null,
     bool InternalRatioConfirmed = false,
-    string? InternalRatioSource = null);
+    string? InternalRatioSource = null,
+    string? Name = null);
