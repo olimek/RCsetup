@@ -1,0 +1,69 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using RCsetup.Domain;
+
+namespace RCsetup.Logic;
+
+/// <summary>
+/// Wczytywanie szablonu podwozia z JSON (W7). Plik nie wymaga zmian w kodzie.
+/// Zwraca szablon i listę błędów walidacji; przy błędach szablon nie jest używany.
+/// </summary>
+public static class TemplateJson
+{
+    private static readonly JsonSerializerOptions Options = new()
+    {
+        PropertyNameCaseInsensitive = true,
+        ReadCommentHandling = JsonCommentHandling.Skip,
+    };
+
+    public static (ChassisTemplate? Template, IReadOnlyList<string> Errors) Load(string json)
+    {
+        ChassisTemplate? parsed;
+        try
+        {
+            parsed = JsonSerializer.Deserialize<TemplateDto>(json, Options)?.ToDomain();
+        }
+        catch (JsonException ex)
+        {
+            return (null, new[] { $"Błąd składni JSON: {ex.Message}" });
+        }
+
+        if (parsed is null)
+            return (null, new[] { "Pusty dokument szablonu." });
+
+        var errors = TemplateValidator.Validate(parsed);
+        return errors.Count == 0 ? (parsed, errors) : (null, errors);
+    }
+
+    private sealed class TemplateDto
+    {
+        public string Id { get; set; } = "";
+        public int Version { get; set; }
+        public List<FieldDto> Fields { get; set; } = new();
+
+        public ChassisTemplate ToDomain() => new(
+            Id, Version, Fields.Select(f => f.ToDomain()).ToList());
+    }
+
+    private sealed class FieldDto
+    {
+        public string Id { get; set; } = "";
+        public string Section { get; set; } = "";
+        public string Type { get; set; } = "";
+        public Dictionary<string, string> Labels { get; set; } = new();
+        public string? Unit { get; set; }
+        public double? Min { get; set; }
+        public double? Max { get; set; }
+        public List<string>? Choices { get; set; }
+
+        public FieldDefinition ToDomain() => new(
+            Id,
+            Section,
+            Enum.TryParse<FieldType>(Type, ignoreCase: true, out var t) ? t : FieldType.Text,
+            Labels,
+            Unit,
+            Min,
+            Max,
+            Choices);
+    }
+}
