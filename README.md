@@ -38,7 +38,7 @@ Przy otwarciu repozytorium sprawdza obecność kolumny Name i dodaje ją w razie
 
 RDX ma wstępny szablon. Wartość 2,6 jest niepotwierdzona. Dla MC-III trzeba podać własne przełożenie. Nazwy części i opcje wyboru zachowują brzmienie szablonu. Pola bez granic w JSON nie mają kontroli zakresów mechanicznych. Lista garażu ładuje wszystkie wpisy wybranego modelu.
 
-Przeprowadzono niezależną kontrolę JSON i XML oraz wykonano zapytania SQL z repozytorium w SQLite. Kompilacja .NET, testy xUnit, podpisywanie i uruchomienie na urządzeniu pozostają do weryfikacji.
+Przeprowadzono niezależną kontrolę JSON i XML oraz wykonano zapytania SQL z repozytorium w SQLite. Workflow CI wykonuje testy xUnit i buduje APK oraz AAB. Podpisywanie wydania i działanie na urządzeniu wymagają osobnej weryfikacji.
 
 ```bash
 dotnet test tests/RCsetup.Tests/RCsetup.Tests.csproj -c Release
@@ -58,7 +58,7 @@ Próba na telefonie powinna objąć zapis RDX z 80 i 20 zębami (FDR 10,4 z ostr
 dotnet workload install maui-android
 dotnet publish src/RCsetup/RCsetup.csproj -f net10.0-android36.0 -c Release -p:AndroidPackageFormat=apk
 ```
-Nie zweryfikowano lokalnie (brak Android SDK w kontenerze). Sprawdź wynik w zakładce Actions.
+Wyniki kompilacji są dostępne w zakładce Actions.
 
 ## Podpisywanie wydania (signing)
 
