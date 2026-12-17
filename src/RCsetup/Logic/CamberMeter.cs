@@ -116,3 +116,32 @@ public sealed class CamberMeter
         Hint = Math.Abs(Reading.Value) > ReferenceLimit ? "Wzorzec poza zakresem ±5°." : "Odczyt stabilny.";
     }
 }
+
+public enum ContactFace { Back, Left, Right }
+
+public sealed class CamberCapture
+{
+    public static Vector3 Project(Vector3 g, ContactFace face) => face switch
+    {
+        ContactFace.Left => new(g.Z, g.Y, g.X),
+        ContactFace.Right => new(g.Z, g.Y, -g.X),
+        _ => g
+    };
+
+    public double? First { get; private set; }
+    public double? Held { get; private set; }
+    public double? Difference => First is double a && Held is double b ? Math.Abs(a - b) : null;
+
+    public void Hold(double degrees)
+    {
+        if (Held == null && double.IsFinite(degrees)) Held = degrees;
+    }
+
+    public void Repeat()
+    {
+        First = Held;
+        Held = null;
+    }
+
+    public void Clear() => First = Held = null;
+}
