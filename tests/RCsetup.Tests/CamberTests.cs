@@ -34,4 +34,31 @@ public class CamberTests
         meter.Add(850, Vector3.UnitX, 0);
         Assert.Null(meter.Camber);
     }
+
+    [Fact]
+    public void TapMotionDoesNotCancelZeroAndOldSamplesCannotBeSaved()
+    {
+        var m = new CamberMeter();
+        for (int i = 0; i <= 800; i += 50) m.Add(i, Vector3.UnitY, 0);
+        m.RequestZero(810);
+        m.CheckZero(820);
+        Assert.True(m.Pending);
+        m.Add(850, Vector3.UnitY, .3f);
+        for (int i = 900; i <= 1700; i += 50) m.Add(i, Vector3.UnitY, 0);
+        m.CheckZero(1710);
+        Assert.True(m.Calibrated);
+        Assert.False(m.Pending);
+        Assert.Null(m.Camber);
+        for (int i = 1750; i <= 2550; i += 50) m.Add(i, Vector3.UnitY, 0);
+        Assert.Equal(0d, m.Camber!.Value);
+        m.RequestZero(2600);
+        m.CheckZero(7600);
+        Assert.True(m.TimedOut);
+        Assert.False(m.Pending);
+        Assert.False(m.Calibrated);
+        m.RequestZero(7800);
+        Assert.False(m.TimedOut);
+        m.CancelZero();
+        Assert.False(m.Pending);
+    }
 }
