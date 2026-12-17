@@ -10,6 +10,31 @@ public sealed class CamberMeter
     public double? Camber => Reading - zero;
     public bool Calibrated => zero.HasValue;
 
+    private long? deadline;
+    public bool Pending => deadline.HasValue;
+    public bool TimedOut { get; private set; }
+
+    public void RequestZero(long now)
+    {
+        zero = null;
+        TimedOut = false;
+        deadline = now + 5000;
+        ResetWindow();
+    }
+
+    public void CancelZero() => deadline = null;
+
+    public void CheckZero(long now)
+    {
+        if (deadline is not long end) return;
+        if (now >= end)
+        {
+            deadline = null;
+            TimedOut = true;
+        }
+        else if (SetZero()) deadline = null;
+    }
+
     public void ResetWindow()
     {
         samples.Clear();
