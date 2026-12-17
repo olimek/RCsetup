@@ -34,7 +34,8 @@ internal sealed class CamberPage : ContentPage
     {
         this.accept = accept;
         Title = axle;
-        SafeAreaEdges = Microsoft.Maui.SafeAreaRegions.Container;
+        const Microsoft.Maui.SafeAreaRegions bars = Microsoft.Maui.SafeAreaRegions.Container;
+        SafeAreaEdges = new Microsoft.Maui.SafeAreaEdges(bars, bars, bars, bars);
         BackgroundColor = Ui.Paper;
         timer = Dispatcher.CreateTimer();
         timer.Interval = TimeSpan.FromMilliseconds(100);
