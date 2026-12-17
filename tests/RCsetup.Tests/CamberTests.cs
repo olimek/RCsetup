@@ -109,4 +109,32 @@ public class CamberTests
         Assert.Equal(0d, m.Display(500)!.Value, 4);
         Assert.Null(m.Camber);
     }
+
+    [Theory]
+    [InlineData(ContactFace.Left, .1f, 0f)]
+    [InlineData(ContactFace.Right, -.1f, 0f)]
+    [InlineData(ContactFace.Back, 0f, .1f)]
+    public void InwardTiltIsNegative(ContactFace face, float x, float z)
+    {
+        var meter = new CamberMeter();
+        for (int i = 0; i <= 5; i++)
+            meter.Add(i * 100, CamberCapture.Project(new Vector3(x, 1, z), face), 0);
+        Assert.Equal(-5.71, meter.Reading!.Value, 2);
+    }
+
+    [Fact]
+    public void HoldsUntilReleasedAndComparesTwoIndependentReadings()
+    {
+        var c = new CamberCapture();
+        c.Hold(-3);
+        c.Hold(2);
+        Assert.Equal(-3d, c.Held!.Value);
+        c.Repeat();
+        Assert.Null(c.Held);
+        c.Hold(-3.3);
+        Assert.Equal(.3, c.Difference!.Value, 3);
+        c.Clear();
+        Assert.Null(c.First);
+        Assert.Null(c.Held);
+    }
 }
