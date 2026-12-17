@@ -1,0 +1,50 @@
+# Build output
+bin/
+obj/
+publish/
+TestResults/
+artifacts/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# .NET / MAUI generated
+*.binlog
+.vs/
+.vscode/
+.idea/
+*.swp
+*~
+
+# NuGet
+*.nupkg
+packages/
+project.lock.json
+project.assets.json
+
+# Android build outputs and signing material (never commit)
+*.apk
+*.aab
+*.idsig
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.pem
+*.key
+keystore.properties
+local.properties
+google-services.json
+android/**/local.properties
+
+# Secrets and local settings
+.env
+.env.*
+secrets.json
+appsettings.Local.json
+*.local.json
+
+# OS files
+.DS_Store
+Thumbs.db
