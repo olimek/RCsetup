@@ -7,7 +7,8 @@ namespace RCsetup;
 internal sealed class CamberPage : ContentPage
 {
     readonly CamberMeter meter = new();
-    readonly Label angle = Ui.Text("—", 46, true);
+    readonly Label angle = Ui.Text("—", 60, true);
+    readonly Label state = Ui.Text("PODGLĄD", 14, true);
     readonly Label status = Ui.Text("Ustaw telefon pionowo.");
     readonly Button zero, apply;
     readonly IDispatcherTimer timer;
@@ -29,6 +30,7 @@ internal sealed class CamberPage : ContentPage
     {
         this.accept = accept;
         Title = axle;
+        SafeAreaEdges = Microsoft.Maui.SafeAreaRegions.Container;
         BackgroundColor = Ui.Paper;
         timer = Dispatcher.CreateTimer();
         timer.Interval = TimeSpan.FromMilliseconds(100);
@@ -42,6 +44,7 @@ internal sealed class CamberPage : ContentPage
         {
             if (!active) return;
             if (meter.Pending) meter.CancelZero();
+            else if (Fresh() && Volatile.Read(ref motion) == 0) meter.ZeroFromButton(Environment.TickCount64);
             else meter.RequestZero(Environment.TickCount64);
             apply.IsEnabled = false;
             nextDisplay = 0;
@@ -53,15 +56,17 @@ internal sealed class CamberPage : ContentPage
             await Navigation.PopAsync();
         }, true);
         zero.IsEnabled = apply.IsEnabled = false;
+        state.HorizontalTextAlignment = angle.HorizontalTextAlignment = status.HorizontalTextAlignment = TextAlignment.Center;
+        status.MinimumHeightRequest = 54;
         Content = new ScrollView { Content = new VerticalStackLayout
         {
             Padding = 20, Spacing = 16,
             Children = {
-                Ui.Text("Camber • pomiar próbny", 22, true),
-                Ui.Text("1. Ustaw auto na poziomej płycie. Oprzyj tył telefonu o pionowy wzorzec, górą do góry. Wyzeruj."),
-                Ui.Text("2. Przyłóż tę samą powierzchnię do obręczy, ekranem na zewnątrz. Omiń wyspę aparatu i nie obciążaj zawieszenia."),
-                angle, status, zero, apply,
-                Ui.Text("Jedna wartość na oś. Góra koła do środka oznacza kąt ujemny. Konfigurację zapisz w edytorze.")
+                Ui.Card(new VerticalStackLayout { Spacing = 8, Children = { state, angle, status } }),
+                zero, apply,
+                Ui.Text("1. Oprzyj tył telefonu o pionowy wzorzec i wyzeruj. Trzymaj telefon górą do góry."),
+                Ui.Text("2. Przyłóż tę samą powierzchnię do obręczy, ekranem na zewnątrz. Nie obciążaj zawieszenia."),
+                Ui.Text("Góra koła do środka oznacza kąt ujemny. Zapisz konfigurację w edytorze.", 13)
             }
         }};
     }
@@ -118,6 +123,7 @@ internal sealed class CamberPage : ContentPage
         for (int i = 0; i < 16 && pending.Reader.TryRead(out var sample); i++)
         {
             last = sample.Ms;
+            meter.Track(last, sample.G);
             if (!moving && now - last <= 200)
                 meter.Add(last, sample.G, ownsGyro && !gyroMissing ? speed : 0f);
         }
@@ -127,16 +133,22 @@ internal sealed class CamberPage : ContentPage
         if (meter.Pending) timeoutHint = hint;
         meter.CheckZero(now);
         if (now < nextDisplay) return;
-        nextDisplay = now + 190;
+        nextDisplay = now + 90;
         zero.IsEnabled = true;
         zero.Text = meter.Pending ? "Anuluj zerowanie" : "Wyzeruj na wzorcu";
         apply.IsEnabled = meter.Camber.HasValue;
-        angle.Text = meter.Camber is double a ? $"{a:F1}°"
-            : meter.Preview is double raw ? $"≈ {raw:F1}°" : "—";
+        var ready = meter.Camber.HasValue;
+        state.Text = ready ? "STABILNY  •  GOTOWY DO ZAPISU"
+            : meter.Pending ? "ZEROWANIE" : meter.Calibrated ? "PODGLĄD" : "KĄT SUROWY";
+        state.TextColor = ready ? Ui.Accent : Color.FromArgb("#945000");
+        apply.BackgroundColor = ready ? Ui.Accent : Color.FromArgb("#DDE9F3");
+        apply.TextColor = ready ? Colors.White : Ui.Muted;
+        var shown = meter.Camber ?? meter.Display(now);
+        angle.Text = shown is double a ? $"{a:F1}°" : "—";
         status.Text = (meter.TimedOut ? $"Nie wyzerowano. {timeoutHint} Ponów próbę."
             : meter.Pending ? $"Zerowanie • {hint}"
-            : !meter.Calibrated ? $"Kąt surowy • {hint}"
-            : meter.Camber.HasValue ? "Wyzerowano. Odczyt stabilny."
+            : !meter.Calibrated ? hint
+            : ready ? "Wyzerowano. Możesz wstawić wynik."
             : $"Wyzerowano • {hint}")
             + (gyroMissing ? " Tylko akcelerometr." : "");
     }
