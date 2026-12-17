@@ -83,7 +83,7 @@ internal sealed class EditPage : ContentPage
     private void UpdateFdr()
     {
         var normalized = new Dictionary<string, string>();
-        foreach (var f in template.Fields.Where(f => f.Id is "internal_ratio" or "spur_teeth" or "pinion_teeth"))
+        foreach (var f in template.Fields.Where(f => f.Id is "chassis_model" or "internal_ratio" or "spur_teeth" or "pinion_teeth"))
         {
             if (!draft.TryGetValue(f.Id, out var raw)) continue;
             if (!SetupForm.Normalize(f, raw, out var value)) { fdr.Text = "FDR  —"; return; }
@@ -96,7 +96,7 @@ internal sealed class EditPage : ContentPage
     {
         if (string.IsNullOrWhiteSpace(value)) draft.Remove(id);
         else draft[id] = value;
-        if (id is "internal_ratio" or "spur_teeth" or "pinion_teeth") UpdateFdr();
+        if (id is "chassis_model" or "internal_ratio" or "spur_teeth" or "pinion_teeth") UpdateFdr();
     }
 
     private void Render()

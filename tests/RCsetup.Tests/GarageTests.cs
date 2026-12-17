@@ -120,6 +120,28 @@ public class GarageTests
         }
     }
 
+    [Theory]
+    [InlineData("Rêve D RDX", 2.6)]
+    [InlineData("Rêve D MC-III", 2.6)]
+    [InlineData("Własne", null)]
+    public void UniversalRatioFollowsModel(string model, double? expected)
+    {
+        var t = Chassis.Load("", "universal.json").Template;
+        var s = new Setup(Guid.NewGuid(), t.Id, t.Version,
+            new Dictionary<string, string> { ["chassis_model"] = model }, DateTimeOffset.UtcNow);
+        Assert.Equal(expected, FdrCalculator.EffectiveInternalRatio(s, t).Ratio);
+    }
+
+    [Fact]
+    public void SteeringSignsAndWrap()
+    {
+        Assert.Equal(2d, SteeringMath.Toe(SteeringMath.Delta(-179, 179), false));
+        Assert.Equal(2d, SteeringMath.Toe(SteeringMath.Delta(179, -179), true));
+        Assert.Equal(-2d, SteeringMath.Toe(2, true));
+        Assert.Equal(8d, SteeringMath.Ackermann(-55, -47));
+        Assert.Equal(-8d, SteeringMath.Ackermann(47, 55));
+    }
+
     [Fact]
     public void LegacyDatabaseSurvivesUpgradeAndEditing()
     {

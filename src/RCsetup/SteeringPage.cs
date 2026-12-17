@@ -1,3 +1,4 @@
+using RCsetup.Logic;
 using Android.Hardware;
 using System.Globalization;
 
@@ -74,7 +75,7 @@ internal sealed class SteeringPage : ContentPage
         side.IsEnabled = false;
         hint.Text = Step();
         if (samples.Count == 1) return;
-        double Delta(int i) => Math.IEEERemainder(samples[i] - samples[0], 360);
+        double Delta(int i) => SteeringMath.Delta(samples[i], samples[0]);
         live.Text = $"{Delta(samples.Count - 1):F1}°";
         if (samples.Count < (ack ? 4 : 3)) return;
         double drift = Delta(samples.Count - 1);
@@ -85,7 +86,7 @@ internal sealed class SteeringPage : ContentPage
             hint.Text = $"Sprawdź ułożenie i powtórz od osi auta. Błąd powrotu {drift:F1}°.";
             return;
         }
-        result = ack ? Math.Abs(a) - Math.Abs(b) : (side.SelectedIndex == 0 ? -a : a);
+        result = ack ? SteeringMath.Ackermann(a, b) : SteeringMath.Toe(a, side.SelectedIndex == 0);
         live.Text = $"{result:F1}°";
         hint.Text = (ack ? $"Wewn. {Math.Abs(a):F1}° • zewn. {Math.Abs(b):F1}°. " : "")
             + $"Błąd powrotu {drift:F1}°. Sprawdź powtarzalność.";
