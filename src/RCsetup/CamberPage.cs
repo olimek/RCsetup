@@ -6,10 +6,12 @@ namespace RCsetup;
 
 internal sealed class CamberPage : ContentPage
 {
-    CamberMeter meter = new();
+    static readonly CamberMeter[] Session = [new(), new(), new()];
+    static ContactFace lastFace;
+    CamberMeter meter = Session[(int)lastFace];
     readonly CamberCapture capture = new();
     readonly Button hold;
-    ContactFace face;
+    ContactFace face = lastFace;
     long armedUntil;
     readonly Label angle = Ui.Text("—", 60, true);
     readonly Label state = Ui.Text("PODGLĄD", 14, true);
@@ -65,12 +67,16 @@ internal sealed class CamberPage : ContentPage
         }, true);
         var contact = Ui.Select("Powierzchnia pomiarowa");
         contact.ItemsSource = new[] { "Tył telefonu", "Lewa krawędź", "Prawa krawędź" };
-        contact.SelectedIndex = 0;
+        contact.SelectedIndex = (int)face;
         contact.SelectedIndexChanged += (_, _) =>
         {
             if (contact.SelectedIndex < 0) return;
             face = (ContactFace)contact.SelectedIndex;
-            meter = new CamberMeter();
+            meter.CancelZero();
+            meter.ResetWindow();
+            lastFace = face;
+            meter = Session[(int)face];
+            meter.ResetWindow();
             capture.Clear();
             armedUntil = 0;
             apply.IsEnabled = false;
@@ -100,7 +106,7 @@ internal sealed class CamberPage : ContentPage
                 contact,
                 Ui.Card(new VerticalStackLayout { Spacing = 8, Children = { state, angle, status } }),
                 zero, hold, apply,
-                Ui.Text("1. Oprzyj wybraną powierzchnię telefonu o pionowy wzorzec i wyzeruj. Trzymaj telefon górą do góry."),
+                Ui.Text("1. Wyzeruj na pionowym wzorcu raz na sesję dla każdej powierzchni. Po zmianie etui powtórz zerowanie. Trzymaj telefon górą do góry."),
                 Ui.Text("2. Przyłóż tę samą powierzchnię do obręczy, omijając przyciski i aparat. Nie obciążaj zawieszenia."),
                 Ui.Text("Góra koła do środka oznacza kąt ujemny. Zapisz konfigurację w edytorze.", 13)
             }
