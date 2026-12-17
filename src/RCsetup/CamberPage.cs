@@ -26,7 +26,9 @@ internal sealed class CamberPage : ContentPage
         timer.Tick += (_, _) => Render();
         zero = Ui.Action("Wyzeruj na wzorcu", () =>
         {
-            if (Fresh()) meter.SetZero();
+            if (!active) return Task.CompletedTask;
+            if (meter.Pending) meter.CancelZero();
+            else meter.RequestZero(Environment.TickCount64);
             Render();
             return Task.CompletedTask;
         });
@@ -69,6 +71,7 @@ internal sealed class CamberPage : ContentPage
             Accelerometer.Default.Start(SensorSpeed.UI);
             ownsAccel = true;
             timer.Start();
+            Render();
         }
         catch (Exception)
         {
@@ -79,6 +82,12 @@ internal sealed class CamberPage : ContentPage
 
     void Rotation(object? sender, GyroscopeChangedEventArgs e)
     {
+        if (Dispatcher.IsDispatchRequired)
+        {
+            Dispatcher.Dispatch(() => Rotation(sender, e));
+            return;
+        }
+        if (!active) return;
         speed = e.Reading.AngularVelocity.Length();
         gyroAt = Environment.TickCount64;
         if (speed > .04f) meter.ResetWindow();
@@ -87,6 +96,11 @@ internal sealed class CamberPage : ContentPage
     void Sample(object? sender, AccelerometerChangedEventArgs e)
     {
         if (!active) return;
+        if (Dispatcher.IsDispatchRequired)
+        {
+            Dispatcher.Dispatch(() => Sample(sender, e));
+            return;
+        }
         last = Environment.TickCount64;
         meter.Add(last, e.Reading.Acceleration, ownsGyro && last - gyroAt > 250 ? float.NaN : speed);
     }
@@ -96,17 +110,29 @@ internal sealed class CamberPage : ContentPage
     void Render()
     {
         if (!Fresh()) meter.ResetWindow();
-        zero.IsEnabled = meter.Reading is >= -3 and <= 3;
+        if (!active) return;
+        var now = Environment.TickCount64;
+        meter.CheckZero(now);
+        zero.IsEnabled = true;
+        zero.Text = meter.Pending ? "Anuluj zerowanie" : "Wyzeruj na wzorcu";
         apply.IsEnabled = meter.Camber.HasValue;
-        angle.Text = meter.Camber is double a ? $"{a:F1}°" : "—";
-        status.Text = meter.Reading is null ? "Trzymaj telefon pionowo i nieruchomo."
-            : !meter.Calibrated ? (zero.IsEnabled ? "Gotowy do zerowania." : "Sprawdź pion wzorca.")
-            : "Stabilny odczyt względem wzorca.";
+        angle.Text = meter.Camber is double a ? $"{a:F1}°"
+            : meter.Reading is double raw ? $"{raw:F1}°" : "—";
+        status.Text = meter.TimedOut ? "Nie wyzerowano. Sprawdź pion i ponów próbę."
+            : !Fresh() ? "Brak aktualnych próbek akcelerometru."
+            : ownsGyro && now - gyroAt > 250 ? "Brak aktualnych próbek żyroskopu."
+            : meter.Pending ? (meter.Reading.HasValue
+                ? "Zerowanie • odchylenie przekracza 3°. Popraw pion."
+                : "Zerowanie • trzymaj nieruchomo" + new string('.', (int)(now / 300 % 4)))
+            : !meter.Calibrated ? "Kąt surowy. Oprzyj telefon o pionowy wzorzec i wyzeruj."
+            : meter.Camber.HasValue ? "Wyzerowano. Odczyt stabilny."
+            : "Wyzerowano. Przyłóż telefon do obręczy i trzymaj nieruchomo.";
     }
 
     void StopSensors()
     {
         active = false;
+        meter.CancelZero();
         timer.Stop();
         Accelerometer.Default.ReadingChanged -= Sample;
         Gyroscope.Default.ReadingChanged -= Rotation;
