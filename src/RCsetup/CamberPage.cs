@@ -22,6 +22,7 @@ internal sealed class CamberPage : ContentPage
     int motion;
     long nextDisplay;
     volatile float speed;
+    string timeoutHint = "";
     bool active, ownsGyro, ownsAccel;
 
     public CamberPage(string axle, Action<string> accept)
@@ -97,7 +98,7 @@ internal sealed class CamberPage : ContentPage
     {
         speed = e.Reading.AngularVelocity.Length();
         Volatile.Write(ref gyroAt, Environment.TickCount64);
-        if (!float.IsFinite(speed) || speed > .04f) Interlocked.Exchange(ref motion, 1);
+        if (!float.IsFinite(speed) || speed > CamberMeter.MotionLimit) Interlocked.Exchange(ref motion, 1);
     }
 
     void Sample(object? sender, AccelerometerChangedEventArgs e)
@@ -113,14 +114,17 @@ internal sealed class CamberPage : ContentPage
         var now = Environment.TickCount64;
         var gyroMissing = ownsGyro && now - Volatile.Read(ref gyroAt) > 250;
         var moving = Interlocked.Exchange(ref motion, 0) != 0;
-        if (moving || gyroMissing) meter.ResetWindow();
+        if (moving) meter.ResetWindow();
         for (int i = 0; i < 16 && pending.Reader.TryRead(out var sample); i++)
         {
             last = sample.Ms;
-            if (!moving && !gyroMissing && now - last <= 200)
-                meter.Add(last, sample.G, ownsGyro ? speed : 0f);
+            if (!moving && now - last <= 200)
+                meter.Add(last, sample.G, ownsGyro && !gyroMissing ? speed : 0f);
         }
         if (!Fresh()) meter.ResetWindow();
+        var hint = !Fresh() ? "Brak próbek akcelerometru."
+            : moving ? "Wykryto ruch telefonu." : meter.Hint;
+        if (meter.Pending) timeoutHint = hint;
         meter.CheckZero(now);
         if (now < nextDisplay) return;
         nextDisplay = now + 190;
@@ -128,16 +132,13 @@ internal sealed class CamberPage : ContentPage
         zero.Text = meter.Pending ? "Anuluj zerowanie" : "Wyzeruj na wzorcu";
         apply.IsEnabled = meter.Camber.HasValue;
         angle.Text = meter.Camber is double a ? $"{a:F1}°"
-            : meter.Reading is double raw ? $"{raw:F1}°" : "—";
-        status.Text = meter.TimedOut ? "Nie wyzerowano. Sprawdź pion i ponów próbę."
-            : !Fresh() ? "Brak aktualnych próbek akcelerometru."
-            : gyroMissing ? "Brak aktualnych próbek żyroskopu."
-            : meter.Pending ? (meter.Reading.HasValue
-                ? "Zerowanie • odchylenie przekracza 3°. Popraw pion."
-                : "Zerowanie • trzymaj nieruchomo" + new string('.', (int)(now / 300 % 4)))
-            : !meter.Calibrated ? "Kąt surowy. Oprzyj telefon o pionowy wzorzec i wyzeruj."
+            : meter.Preview is double raw ? $"≈ {raw:F1}°" : "—";
+        status.Text = (meter.TimedOut ? $"Nie wyzerowano. {timeoutHint} Ponów próbę."
+            : meter.Pending ? $"Zerowanie • {hint}"
+            : !meter.Calibrated ? $"Kąt surowy • {hint}"
             : meter.Camber.HasValue ? "Wyzerowano. Odczyt stabilny."
-            : "Wyzerowano. Przyłóż telefon do obręczy i trzymaj nieruchomo.";
+            : $"Wyzerowano • {hint}")
+            + (gyroMissing ? " Tylko akcelerometr." : "");
     }
 
     void StopSensors()
