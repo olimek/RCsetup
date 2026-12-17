@@ -36,6 +36,7 @@ public static partial class TemplateJson
     internal sealed class TemplateDto
     {
         public string Id { get; set; } = "";
+        public string? Name { get; set; }
         public int Version { get; set; }
         public List<FieldDto> Fields { get; set; } = new();
         public double? InternalRatio { get; set; }
@@ -44,7 +45,7 @@ public static partial class TemplateJson
 
         public ChassisTemplate ToDomain() => new(
             Id, Version, Fields.Select(f => f.ToDomain()).ToList(),
-            InternalRatio, InternalRatioConfirmed, InternalRatioSource);
+            InternalRatio, InternalRatioConfirmed, InternalRatioSource, string.IsNullOrWhiteSpace(Name) ? null : Name.Trim());
     }
 
     internal sealed class FieldDto

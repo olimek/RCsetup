@@ -10,7 +10,7 @@ public class GarageTests
 {
     [Theory]
     [InlineData("mc3.json", 81)]
-    [InlineData("rdx.json", 4)]
+    [InlineData("rdx.json", 29)]
     public void TemplatesAreBundled(string file, int count) =>
         Assert.Equal(count, Chassis.Load("test", file).Template.Fields.Count);
 
@@ -26,6 +26,26 @@ public class GarageTests
         var field = Chassis.Load("RDX", "rdx.json").Template.Fields.Single(f => f.Id == id);
         Assert.Equal(valid, SetupForm.Normalize(field, raw, out var value));
         if (valid) Assert.Equal(expected, value);
+    }
+
+    [Fact]
+    public void CatalogAndCrossChassisComparison()
+    {
+        var models = Chassis.Discover();
+        var rdx = models.Single(c => c.Name == "Rêve D RDX").Template;
+        var mc = models.Single(c => c.Name == "Rêve D MC-III").Template;
+        Assert.Equal(1, rdx.Version);
+        var a = new Setup(Guid.NewGuid(), rdx.Id, rdx.Version,
+            new Dictionary<string, string> { ["pinion_teeth"] = "20" }, DateTimeOffset.UtcNow);
+        var b = new Setup(Guid.NewGuid(), mc.Id, mc.Version,
+            new Dictionary<string, string> { ["pinion_teeth"] = "20", ["gyro_gain"] = "48",
+                ["knuckle"] = "A" }, DateTimeOffset.UtcNow);
+        var rows = SetupComparer.Rows(a, rdx, b, mc);
+        Assert.Equal(29, rows.Count(r => r.InLeft && r.InRight));
+        Assert.Equal("gyro_gain", Assert.Single(rows.Where(r => r.Changed)).Field.Id);
+        Assert.False(rows.Single(r => r.Field.Id == "knuckle").InLeft);
+        Assert.False(SetupComparer.Rows(b, mc, a, rdx).Single(r => r.Field.Id == "knuckle").InRight);
+        Assert.Empty(SetupComparer.Rows(a, rdx, a, rdx));
     }
 
     [Fact]

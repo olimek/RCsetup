@@ -4,17 +4,17 @@ Aplikacja do zapisywania i porównywania konfiguracji podwozi RC drift. Android 
 
 ## Jak korzystać
 
-1. W garażu wybierz Rêve D RDX (4 pola) lub Rêve D MC-III (81 pól w 8 sekcjach).
+1. W garażu wybierz Rêve D RDX (29 pól) lub Rêve D MC-III (81 pól w 8 sekcjach).
 2. Wybierz „Nowa konfiguracja”, podaj nazwę i uzupełnij wybrane pola. Zmiana sekcji zachowuje szkic. Wrócenie bez zapisu odrzuca zmiany.
 3. Po zapisaniu użyj „Utwórz kopię”, zmień wybrane nastawy i zapisz pod nową nazwą.
-4. Wybierz „Porównaj konfiguracje”. Strzałka prowadzi od pierwszej konfiguracji do drugiej. Kreska oznacza brak wartości. Porównanie pomija nazwę i czas utworzenia.
+4. Wybierz „Porównaj konfiguracje”. Możesz zestawić RDX z MC-III. Najpierw widać zmiany, dalej pozostałe wspólne pola i osobno pozycje tylko jednego modelu. Przy tym samym podwoziu wyświetlane są wyłącznie różnice. Strzałka prowadzi od pierwszej konfiguracji do drugiej. Kreska oznacza brak wartości. Porównanie pomija nazwę i czas utworzenia.
 
 ## Przegląd kodu i architektura
 
 Punktem wyjścia jest commit `2e47de2`. Zawierał już modele, repozytorium SQLite, kalkulator, mechanizm porównywania i dwa szablony JSON. Brakowało ich połączenia z ekranem głównym. Odczyt listy wymagał dodatkowego zapytania dla każdego wpisu.
 
-- **Interfejs** — App otwiera NavigationPage. MainPage odpowiada za garaż i porównanie. EditPage generuje pola bieżącej sekcji i trzyma szkic do zatwierdzenia. Ui zawiera wspólne style i kontrolki MAUI. Kod C# bez dodatkowego frameworka MVVM.
-- **Logic** — Chassis.Load odczytuje osadzone pliki JSON, TemplateJson uruchamia walidację, SetupForm normalizuje liczby i przygotowuje FDR, SetupComparer wskazuje różne wartości według identyfikatorów. Dodając podwozie, umieść JSON w Resources/Raw/templates i zarejestruj je na liście w MainPage.Start.
+- **Interfejs** — App otwiera NavigationPage. MainPage odpowiada za garaż, ComparisonPage za porównanie. EditPage generuje pola bieżącej sekcji i trzyma szkic do zatwierdzenia. Ui zawiera wspólne style i kontrolki MAUI. Kod C# bez dodatkowego frameworka MVVM.
+- **Logic** — Chassis.Load odczytuje osadzone pliki JSON, TemplateJson uruchamia walidację, SetupForm normalizuje liczby i przygotowuje FDR, SetupComparer wskazuje różne wartości według identyfikatorów. Dodając podwozie, umieść JSON w Resources/Raw/templates z unikalnym `id` i opcjonalną nazwą `name`, po czym przebuduj aplikację. Chassis.Discover wykrywa osadzone pliki. To samo ID pola musi oznaczać tę samą wielkość i jednostkę.
 - **Domain** — Setup identyfikuje szablon i jego wersję. ChassisTemplate oraz FieldDefinition opisują pola. Zmiana wersji blokuje edycję starszych wpisów do czasu opracowania migracji danych szablonu.
 - **Data** — MauiProgram rejestruje SetupRepository jako singleton. Repozytorium otwiera połączenie na czas operacji. Interfejs zleca operacje SQLite poza głównym wątkiem. Lista korzysta z jednego zapytania. System.Text.Json korzysta z generowanych metadanych.
 - **Testy** — osobny projekt net10.0 kompiluje te same pliki Domain, Logic i Data, bez emulatora. Istniejący workflow CI wykrywa projekt po Microsoft.NET.Test.Sdk.
@@ -36,7 +36,7 @@ Przy otwarciu repozytorium sprawdza obecność kolumny Name i dodaje ją w razie
 
 ## Ograniczenia i weryfikacja
 
-RDX ma wstępny szablon. Wartość 2,6 jest niepotwierdzona. Dla MC-III trzeba podać własne przełożenie. Nazwy części i opcje wyboru zachowują brzmienie szablonu. Pola bez granic w JSON nie mają kontroli zakresów mechanicznych. Lista garażu ładuje wszystkie wpisy wybranego modelu.
+RDX ma rozszerzony szablon roboczy oparty na wspólnych polach MC-III. Zgodność z kartą producenta wymaga sprawdzenia. Wersja 1 pozostaje zgodna z zapisami czteropolowymi. Wartość 2,6 jest niepotwierdzona. Dla MC-III trzeba podać własne przełożenie. Nazwy części i opcje wyboru zachowują brzmienie szablonu. Pola bez granic w JSON nie mają kontroli zakresów mechanicznych. Lista garażu ładuje wszystkie wpisy wybranego modelu.
 
 Przeprowadzono niezależną kontrolę JSON i XML oraz wykonano zapytania SQL z repozytorium w SQLite. Workflow CI wykonuje testy xUnit i buduje APK oraz AAB. Podpisywanie wydania i działanie na urządzeniu wymagają osobnej weryfikacji.
 
