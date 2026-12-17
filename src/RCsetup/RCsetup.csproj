@@ -22,7 +22,7 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Maui.Controls" Version="10.0.130" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.0" />
-    <!-- Pinned: 2.1.11 (transitive) has GHSA-2m69-gcr7-jv3q (high). Checked with dotnet list package --vulnerable. -->
+    <!-- Pinned: 2.1.11 (transitive) has GHSA-2m69-gcr7-jv3q (high). Checked with: dotnet list package vulnerable (include transitive). -->
     <PackageReference Include="SQLitePCLRaw.lib.e_sqlite3" Version="3.53.3" />
   </ItemGroup>
 
