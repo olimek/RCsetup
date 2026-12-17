@@ -10,7 +10,7 @@ public sealed record Chassis(string Name, ChassisTemplate Template)
         var models = typeof(Chassis).Assembly.GetManifestResourceNames()
             .Where(n => n.StartsWith(prefix, StringComparison.Ordinal) && n.EndsWith(".json", StringComparison.Ordinal))
             .Select(n => Load("", n[prefix.Length..]))
-            .OrderByDescending(c => c.Template.Id == "reve-d-rdx")
+            .OrderByDescending(c => c.Template.Id == "universal-drift")
             .ThenBy(c => c.Name, StringComparer.Ordinal)
             .ToArray();
         if (models.Length == 0) throw new InvalidDataException("Brak szablonów podwozi.");

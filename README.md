@@ -4,7 +4,7 @@ Aplikacja do zapisywania i porównywania konfiguracji podwozi RC drift. Android 
 
 ## Jak korzystać
 
-1. W garażu wybierz Rêve D RDX (29 pól) lub Rêve D MC-III (81 pól w 8 sekcjach).
+1. W garażu wybierz **Uniwersalne RC Drift** dla dowolnego modelu. RDX oraz MC-III nadal są dostępne jako osobne szablony. Zobacz [zasady wspólnej karty](docs/universal-setup.md).
 2. Wybierz „Nowa konfiguracja”, podaj nazwę i uzupełnij wybrane pola. Zmiana sekcji zachowuje szkic. Wrócenie bez zapisu odrzuca zmiany.
 3. Po zapisaniu użyj „Utwórz kopię”, zmień wybrane nastawy i zapisz pod nową nazwą.
 4. Wybierz „Porównaj konfiguracje”. Możesz zestawić RDX z MC-III. Najpierw widać zmiany, dalej pozostałe wspólne pola i osobno pozycje tylko jednego modelu. Przy tym samym podwoziu wyświetlane są wyłącznie różnice. Strzałka prowadzi od pierwszej konfiguracji do drugiej. Kreska oznacza brak wartości. Porównanie pomija nazwę i czas utworzenia.

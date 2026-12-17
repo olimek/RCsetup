@@ -11,6 +11,7 @@ public class GarageTests
     [Theory]
     [InlineData("mc3.json", 81)]
     [InlineData("rdx.json", 29)]
+    [InlineData("universal.json", 14)]
     public void TemplatesAreBundled(string file, int count) =>
         Assert.Equal(count, Chassis.Load("test", file).Template.Fields.Count);
 
@@ -75,6 +76,44 @@ public class GarageTests
         Assert.Equal("FDR  10", SetupForm.Fdr(b, t));
         Assert.Equal("internal_ratio", Assert.Single(SetupComparer.Compare(a, b)).FieldId);
         Assert.Null(FdrCalculator.Calculate(80, 0, 2.6));
+    }
+
+    [Fact]
+    public void UniversalCardPreservesValuesAndComparesDifferentChassis()
+    {
+        var template = Chassis.Discover()[0].Template;
+        Assert.Equal("universal-drift", template.Id);
+        Assert.DoesNotContain(template.Fields, f => f.Id is "spur_teeth" or "toe_front_deg");
+        var camber = template.Fields.Single(f => f.Id == "camber_front_deg");
+        Assert.True(SetupForm.Normalize(camber, "-3,5", out var angle));
+        Assert.Equal("-3.5", angle);
+        var oil = template.Fields.Single(f => f.Id == "shock_oil_front");
+        Assert.True(SetupForm.Normalize(oil, "  MST #10 ", out var oilValue));
+        Assert.Equal("MST #10", oilValue);
+
+        var path = Path.GetTempFileName();
+        try
+        {
+            var a = new Setup(Guid.NewGuid(), template.Id, template.Version,
+                new Dictionary<string, string> { ["chassis_model"] = "MST RMX", ["camber_front_deg"] = angle,
+                    ["shock_oil_front"] = oilValue }, DateTimeOffset.UtcNow);
+            var b = a with { Id = Guid.NewGuid(), Values = new Dictionary<string, string>(a.Values)
+                { ["chassis_model"] = "Yokomo MD", ["camber_front_deg"] = "0" } };
+            var repo = new SetupRepository(path);
+            repo.Save(a);
+            repo.Save(b);
+            var first = repo.Get(a.Id)!;
+            var second = repo.Get(b.Id)!;
+            Assert.Equal("MST #10", first.Values["shock_oil_front"]);
+            Assert.False(first.Values.ContainsKey("toe_front_per_wheel_deg"));
+            Assert.Contains(SetupComparer.Rows(first, template, second, template),
+                row => row.Changed && row.Field.Id == "camber_front_deg" && row.Left == "-3.5" && row.Right == "0");
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            File.Delete(path);
+        }
     }
 
     [Fact]

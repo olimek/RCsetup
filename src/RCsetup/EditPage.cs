@@ -52,7 +52,8 @@ internal sealed class EditPage : ContentPage
         Grid.SetRow(save, 1);
         section.SelectedIndexChanged += (_, _) => Render();
         section.SelectedIndex = 0;
-        UpdateFdr();
+        fdr.IsVisible = template.Fields.Any(f => f.Id == "spur_teeth");
+        if (fdr.IsVisible) UpdateFdr();
     }
 
     private void UpdateFdr()
@@ -102,8 +103,15 @@ internal sealed class EditPage : ContentPage
             }
             else
             {
-                var input = Ui.Input(f.Id == "internal_ratio" && template.InternalRatio is double r
-                    ? $"Domyślnie {r} (niepotwierdzone)" : "—");
+                var placeholder = f.Id switch
+                {
+                    "internal_ratio" when template.InternalRatio is double r =>
+                        template.InternalRatioConfirmed ? $"Domyślnie {r}" : $"Domyślnie {r} (niepotwierdzone)",
+                    "spring_front" or "spring_rear" when template.Id == "universal-drift" => "Np. 0,7 N/mm lub marka i oznaczenie",
+                    "shock_oil_front" or "shock_oil_rear" when template.Id == "universal-drift" => "Np. 250 cSt lub marka i 25 WT",
+                    _ => "—"
+                };
+                var input = Ui.Input(placeholder);
                 input.Text = value;
                 if (f.Id is "spur_teeth" or "pinion_teeth") input.Keyboard = Keyboard.Numeric;
                 input.TextChanged += (_, e) => Change(f.Id, e.NewTextValue);

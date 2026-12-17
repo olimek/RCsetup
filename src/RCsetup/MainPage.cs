@@ -94,8 +94,9 @@ public sealed class MainPage : ContentPage
                 var body = new VerticalStackLayout { Spacing = 9 };
                 body.Add(Ui.Text(Ui.Name(s), 20, true));
                 body.Add(Ui.Text($"Utworzono {s.CreatedAt.ToLocalTime():dd.MM.yyyy HH:mm}"));
-                body.Add(Ui.Text(SetupForm.Fdr(s, template), 16, true));
-                var context = new[] { "driving_place", "track_surface", "tire" }
+                if (template.Fields.Any(f => f.Id == "spur_teeth"))
+                    body.Add(Ui.Text(SetupForm.Fdr(s, template), 16, true));
+                var context = new[] { "chassis_model", "driving_place", "track_surface", "tire" }
                     .Select(key => s.Values.GetValueOrDefault(key)).Where(v => !string.IsNullOrWhiteSpace(v));
                 var details = string.Join("  ·  ", context);
                 if (details.Length > 0) body.Add(Ui.Text(details));

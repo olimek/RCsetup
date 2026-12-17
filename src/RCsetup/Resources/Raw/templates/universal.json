@@ -1,0 +1,152 @@
+{
+  "id": "universal-drift",
+  "name": "Uniwersalne RC Drift",
+  "version": 1,
+  "fields": [
+    {
+      "id": "camber_front_deg",
+      "section": "Front",
+      "type": "Number",
+      "labels": {
+        "pl": "Camber przód",
+        "en": "Front camber angle",
+        "de": "Sturz vorne"
+      },
+      "unit": "deg"
+    },
+    {
+      "id": "toe_front_per_wheel_deg",
+      "section": "Front",
+      "type": "Number",
+      "labels": {
+        "pl": "Zbieżność przód (na koło)",
+        "en": "front toe per wheel",
+        "de": "Spur vorne pro Rad"
+      },
+      "unit": "deg"
+    },
+    {
+      "id": "caster_front_deg",
+      "section": "Front",
+      "type": "Number",
+      "labels": {
+        "pl": "Kąt wyprzedzenia osi skrętu (caster)",
+        "en": "Front caster",
+        "de": "Nachlauf vorne"
+      },
+      "unit": "deg"
+    },
+    {
+      "id": "spring_front",
+      "section": "Front",
+      "type": "Text",
+      "labels": {
+        "pl": "Sprężyna przód",
+        "en": "Front spring",
+        "de": "Feder vorne"
+      }
+    },
+    {
+      "id": "shock_oil_front",
+      "section": "Front",
+      "type": "Text",
+      "labels": {
+        "pl": "Olej amortyzatora przód",
+        "en": "Front shock oil",
+        "de": "Dämpferöl vorne"
+      }
+    },
+    {
+      "id": "camber_rear_deg",
+      "section": "Rear",
+      "type": "Number",
+      "labels": {
+        "pl": "Camber tył",
+        "en": "Rear camber angle",
+        "de": "Sturz hinten"
+      },
+      "unit": "deg"
+    },
+    {
+      "id": "toe_rear_per_wheel_deg",
+      "section": "Rear",
+      "type": "Number",
+      "labels": {
+        "pl": "Zbieżność tył (na koło)",
+        "en": "rear toe per wheel",
+        "de": "Spur hinten pro Rad"
+      },
+      "unit": "deg"
+    },
+    {
+      "id": "spring_rear",
+      "section": "Rear",
+      "type": "Text",
+      "labels": {
+        "pl": "Sprężyna tył",
+        "en": "Rear spring",
+        "de": "Feder hinten"
+      }
+    },
+    {
+      "id": "shock_oil_rear",
+      "section": "Rear",
+      "type": "Text",
+      "labels": {
+        "pl": "Olej amortyzatora tył",
+        "en": "Rear shock oil",
+        "de": "Dämpferöl hinten"
+      }
+    },
+    {
+      "id": "chassis_model",
+      "section": "General",
+      "type": "Text",
+      "labels": {
+        "pl": "Producent i model podwozia",
+        "en": "Chassis make and model",
+        "de": "Fahrgestellhersteller und -modell"
+      }
+    },
+    {
+      "id": "driving_place",
+      "section": "General",
+      "type": "Text",
+      "labels": {
+        "pl": "Miejsce jazdy",
+        "en": "Driving place",
+        "de": "Fahrort"
+      }
+    },
+    {
+      "id": "track_surface",
+      "section": "General",
+      "type": "Text",
+      "labels": {
+        "pl": "Nawierzchnia",
+        "en": "Surface",
+        "de": "Belag"
+      }
+    },
+    {
+      "id": "tire",
+      "section": "General",
+      "type": "Text",
+      "labels": {
+        "pl": "Opony",
+        "en": "Tires",
+        "de": "Reifen"
+      }
+    },
+    {
+      "id": "memo",
+      "section": "General",
+      "type": "Text",
+      "labels": {
+        "pl": "Notatka",
+        "en": "Memo",
+        "de": "Notiz"
+      }
+    }
+  ]
+}
