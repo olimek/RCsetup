@@ -2,7 +2,7 @@
 
 Aplikacja mobilna w .NET 10 i .NET MAUI 10 (MAUI 10.0.130), docelowo tylko Android (API 36).
 
-Status: repozytorium zostało założone. Kod aplikacji nie został jeszcze dodany, a workflow CI nie jest jeszcze skonfigurowany.
+Status: szkielet projektu Android (MAUI, pusta strona bez funkcji) i workflow CI (`.github/workflows/ci.yml`). Lokalnie zweryfikowano tylko `dotnet restore`. Build i podpisywanie nie są zweryfikowane do czasu zielonego przebiegu CI.
 
 ## Wymagania (do zweryfikowania na docelowym środowisku)
 
@@ -12,7 +12,11 @@ Status: repozytorium zostało założone. Kod aplikacji nie został jeszcze doda
 
 ## Budowanie
 
-Polecenia i ścieżki zostaną uzupełnione po dodaniu kodu aplikacji. Nie są jeszcze zweryfikowane.
+```
+dotnet workload install maui-android
+dotnet publish src/RCsetup/RCsetup.csproj -f net10.0-android36.0 -c Release -p:AndroidPackageFormat=apk
+```
+Nie zweryfikowano lokalnie (brak Android SDK w kontenerze). Sprawdź wynik w zakładce Actions.
 
 ## Podpisywanie wydania (signing)
 
@@ -20,4 +24,4 @@ Repozytorium jest publiczne. Nie wolno commitować keystore, haseł ani plików 
 
 ## Licencja
 
-Nieustalona. Decyzja właściciela repozytorium jest w toku. Do czasu wyboru w repozytorium nie ma pliku LICENSE, więc prawa do kodu są zastrzeżone.
+MIT (plik `LICENSE`, właściciel praw wpisany jako `olimek`, do potwierdzenia).
