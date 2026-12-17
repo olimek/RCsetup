@@ -7,7 +7,30 @@ public sealed class CamberMeter
     private readonly Queue<(long Time, double Angle)> samples = new();
     private double? zero;
     public double? Reading { get; private set; }
-    public double? Camber => Reading - zero;
+    public double? Camber => Pending ? null : Reading - zero;
+    private double? filtered;
+    private long filteredAt;
+
+    // Visual feedback only. Never used to calibrate or save a reading.
+    public void Track(long ms, Vector3 g)
+    {
+        if (!float.IsFinite(g.Length()) || g.Y < .35f) return;
+        var raw = -Math.Atan2(g.Z, g.Y) * 180 / Math.PI;
+        long dt = ms - filteredAt;
+        filtered = filtered is double old && dt is >= 0 and <= 250
+            ? old + (raw - old) * (1 - Math.Exp(-Math.Max(1L, dt) / 110.0))
+            : raw;
+        filteredAt = ms;
+    }
+
+    public double? Display(long now) => now - filteredAt is >= 0 and <= 250
+        ? filtered - (zero ?? 0) : null;
+
+    public void ZeroFromButton(long now)
+    {
+        if (!SetZero()) RequestZero(now);
+        else TimedOut = false;
+    }
     public bool Calibrated => zero.HasValue;
 
     public const float MotionLimit = .15f;
