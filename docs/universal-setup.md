@@ -25,3 +25,12 @@ Karta zapisuje jedną bazową wartość geometrii na oś. Nie podstawia pomiaru 
 Najpierw camber. Skalibruj uchwyt na płaszczyźnie odniesienia, odczytuj nachylenie z akcelerometru na postoju i wykorzystaj żyroskop do wykrywania ruchu. Zapisz osobno stan każdego koła, ręczny zapis zostaw jako alternatywę. Porównaj powtarzalność z fizycznym kątomierzem przy kilku znanych kątach przed deklarowaniem dokładności. Toe potrzebuje mechanicznego odniesienia do osi podwozia: grawitacja nie wskazuje kierunku w poziomie, a całkowanie żyroskopu dryfuje. Caster wymaga dalszej walidacji przyrządu lub procedury skrętu. [Dokumentacja czujników Androida](https://developer.android.com/develop/sensors-and-location/sensors/sensors_motion?hl=en).
 
 Eksport PDF to późniejszy, osobny etap: mapowanie wspólnego rekordu do karty producenta.
+
+## Najbliższe kroki
+
+1. **Sprawdzenie wydania Android.** Przygotuj wyłącznie podpisany APK; AAB nie jest potrzebny. Nie udostępniaj APK z bieżącego workflow jako wydania, bo jego artefakty są unsigned. Podpisz APK lokalnie albo zmień workflow osobno dopiero po bezpiecznym skonfigurowaniu podpisu poza repozytorium.
+2. **Test instalacji i danych.** Na telefonie zapisz po jedną konfigurację dla dwóch różnych podwozi, zamknij aplikację całkowicie, otwórz ponownie i porównaj zapisy. Sprawdź również starsze rekordy RDX i MC-III oraz brak danych kontra wpisane 0°. Do testu aktualizacji użyj APK podpisanego tym samym kluczem. Nie odinstalowuj aplikacji ani nie czyść jej danych, bo konfiguracje są lokalne i nie mają synchronizacji ani eksportu.
+3. **Prototyp camber.** Dopiero po teście zapisu dodaj pomiar pojedynczego koła. Skalibruj uchwyt na znanej płaszczyźnie, użyj akcelerometru do kąta względem grawitacji, a żyroskopu do wykrywania ruchu. Powtórz odczyt kilka razy i porównaj z kątomierzem; udostępnij także zapis ręczny i wynik jako niepewny, gdy odczyt jest niestabilny.
+4. **Odłóż na później.** Toe wymaga odniesienia do osi podwozia, caster osobnej procedury pomiarowej, a eksport PDF mapowania do kart producentów. Nie deklaruj ich jako gotowych przed walidacją.
+
+Nie dodawaj klucza ani hasła podpisywania do repozytorium. Przechowuj je poza repozytorium i użyj mechanizmu sekretów CI dopiero wtedy, gdy podpisywanie ma być wykonywane przez workflow.
