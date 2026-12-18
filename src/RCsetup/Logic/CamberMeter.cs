@@ -84,7 +84,7 @@ public sealed class CamberMeter
         var magnitude = g.Length();
         var reason = !float.IsFinite(magnitude) || magnitude is < .90f or > 1.10f
             ? "Odłóż telefon na stabilne podparcie."
-            : g.Y < .80f || Math.Abs(g.X) > .18f ? "Trzymaj telefon pionowo, górą do góry. Wyrównaj boki."
+            : g.Y < .80f || Math.Abs(g.X) > .18f ? "Trzymaj telefon pionowo, wybraną krawędzią w pionie. Wyrównaj boki."
             : !float.IsFinite(speed) || Math.Abs(speed) > MotionLimit ? "Wykryto ruch telefonu." : null;
         if (reason != null)
         {
@@ -117,7 +117,7 @@ public sealed class CamberMeter
     }
 }
 
-public enum ContactFace { Back, Left, Right }
+public enum ContactFace { Back, Left, Right, Top, Bottom }
 
 public sealed class CamberCapture
 {
@@ -125,6 +125,8 @@ public sealed class CamberCapture
     {
         ContactFace.Left => new(g.Z, g.Y, g.X),
         ContactFace.Right => new(g.Z, g.Y, -g.X),
+        ContactFace.Top => new(g.Z, g.X, -g.Y),
+        ContactFace.Bottom => new(g.Z, g.X, g.Y),
         _ => g
     };
 
