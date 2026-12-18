@@ -1,0 +1,874 @@
+{
+  "id": "universal-drift",
+  "name": "Uniwersalne RC Drift",
+  "version": 1,
+  "fields": [
+    {
+      "id": "camber_front_deg",
+      "section": "Front",
+      "type": "Number",
+      "labels": {
+        "pl": "Camber przód",
+        "en": "Front camber angle",
+        "de": "Sturz vorne"
+      },
+      "unit": "deg"
+    },
+    {
+      "id": "toe_front_per_wheel_deg",
+      "section": "Front",
+      "type": "Number",
+      "labels": {
+        "pl": "Zbieżność przód (na koło)",
+        "en": "front toe per wheel",
+        "de": "Spur vorne pro Rad"
+      },
+      "unit": "deg"
+    },
+    {
+      "id": "caster_front_deg",
+      "section": "Front",
+      "type": "Number",
+      "labels": {
+        "pl": "Kąt wyprzedzenia osi skrętu (caster)",
+        "en": "Front caster",
+        "de": "Nachlauf vorne"
+      },
+      "unit": "deg"
+    },
+    {
+      "id": "spring_front",
+      "section": "Front",
+      "type": "Text",
+      "labels": {
+        "pl": "Sprężyna przód",
+        "en": "Front spring",
+        "de": "Feder vorne"
+      }
+    },
+    {
+      "id": "shock_oil_front",
+      "section": "Front",
+      "type": "Text",
+      "labels": {
+        "pl": "Olej amortyzatora przód",
+        "en": "Front shock oil",
+        "de": "Dämpferöl vorne"
+      }
+    },
+    {
+      "id": "camber_rear_deg",
+      "section": "Rear",
+      "type": "Number",
+      "labels": {
+        "pl": "Camber tył",
+        "en": "Rear camber angle",
+        "de": "Sturz hinten"
+      },
+      "unit": "deg"
+    },
+    {
+      "id": "toe_rear_per_wheel_deg",
+      "section": "Rear",
+      "type": "Number",
+      "labels": {
+        "pl": "Zbieżność tył (na koło)",
+        "en": "rear toe per wheel",
+        "de": "Spur hinten pro Rad"
+      },
+      "unit": "deg"
+    },
+    {
+      "id": "spring_rear",
+      "section": "Rear",
+      "type": "Text",
+      "labels": {
+        "pl": "Sprężyna tył",
+        "en": "Rear spring",
+        "de": "Feder hinten"
+      }
+    },
+    {
+      "id": "shock_oil_rear",
+      "section": "Rear",
+      "type": "Text",
+      "labels": {
+        "pl": "Olej amortyzatora tył",
+        "en": "Rear shock oil",
+        "de": "Dämpferöl hinten"
+      }
+    },
+    {
+      "id": "chassis_model",
+      "section": "General",
+      "type": "Text",
+      "labels": {
+        "pl": "Producent i model podwozia",
+        "en": "Chassis make and model",
+        "de": "Fahrgestellhersteller und -modell"
+      }
+    },
+    {
+      "id": "driving_place",
+      "section": "General",
+      "type": "Text",
+      "labels": {
+        "pl": "Miejsce jazdy",
+        "en": "Driving place",
+        "de": "Fahrort"
+      }
+    },
+    {
+      "id": "track_surface",
+      "section": "General",
+      "type": "Text",
+      "labels": {
+        "pl": "Nawierzchnia",
+        "en": "Surface",
+        "de": "Belag"
+      }
+    },
+    {
+      "id": "tire",
+      "section": "General",
+      "type": "Text",
+      "labels": {
+        "pl": "Opony",
+        "en": "Tires",
+        "de": "Reifen"
+      }
+    },
+    {
+      "id": "memo",
+      "section": "General",
+      "type": "Text",
+      "labels": {
+        "pl": "Notatka",
+        "en": "Memo",
+        "de": "Notiz"
+      }
+    },
+    {
+      "id": "ackermann_deg",
+      "section": "Front",
+      "type": "Number",
+      "labels": {
+        "pl": "Ackermann (wewnętrzne − zewnętrzne)",
+        "en": "Ackermann difference",
+        "de": "Spurdifferenzwinkel"
+      },
+      "unit": "deg"
+    },
+    {
+      "id": "date",
+      "section": "General",
+      "type": "Text",
+      "labels": {
+        "pl": "Data",
+        "en": "Date",
+        "de": "Datum"
+      }
+    },
+    {
+      "id": "driver",
+      "section": "General",
+      "type": "Text",
+      "labels": {
+        "pl": "Kierowca",
+        "en": "Driver",
+        "de": "Fahrer"
+      }
+    },
+    {
+      "id": "body",
+      "section": "General",
+      "type": "Text",
+      "labels": {
+        "pl": "Karoseria",
+        "en": "Body",
+        "de": "Karosserie"
+      }
+    },
+    {
+      "id": "wing",
+      "section": "General",
+      "type": "Text",
+      "labels": {
+        "pl": "Skrzydło",
+        "en": "Wing",
+        "de": "Flügel"
+      }
+    },
+    {
+      "id": "bell_crank",
+      "section": "Front",
+      "type": "Text",
+      "labels": {
+        "pl": "Bell crank",
+        "en": "Bell crank",
+        "de": "Bell Crank"
+      }
+    },
+    {
+      "id": "knuckle",
+      "section": "Front",
+      "type": "Text",
+      "labels": {
+        "pl": "Zwrotnica",
+        "en": "Knuckle",
+        "de": "Achsschenkel"
+      }
+    },
+    {
+      "id": "knuckle_plate",
+      "section": "Front",
+      "type": "Text",
+      "labels": {
+        "pl": "Płytka zwrotnicy",
+        "en": "Knuckle plate",
+        "de": "Achsschenkelplatte"
+      }
+    },
+    {
+      "id": "knuckle_stopper_mm",
+      "section": "Front",
+      "type": "Number",
+      "labels": {
+        "pl": "Ogranicznik zwrotnicy",
+        "en": "Knuckle stopper",
+        "de": "Achsschenkelanschlag"
+      },
+      "unit": "mm"
+    },
+    {
+      "id": "front_wheel_hub",
+      "section": "Front",
+      "type": "Text",
+      "labels": {
+        "pl": "Piasta przód",
+        "en": "Front wheel hub",
+        "de": "Radnabe vorne"
+      }
+    },
+    {
+      "id": "front_wheel_hub_mm",
+      "section": "Front",
+      "type": "Number",
+      "labels": {
+        "pl": "Piasta przód, wymiar",
+        "en": "Front wheel hub size",
+        "de": "Radnabe vorne, Maß"
+      },
+      "unit": "mm"
+    },
+    {
+      "id": "lower_sus_mount_front",
+      "section": "Front",
+      "type": "Text",
+      "labels": {
+        "pl": "Dolne mocowanie wahacza",
+        "en": "Lower sus-mount",
+        "de": "Unterer Querlenkerhalter"
+      }
+    },
+    {
+      "id": "ride_height_front_mm",
+      "section": "Front",
+      "type": "Number",
+      "labels": {
+        "pl": "Prześwit przód",
+        "en": "Front ride height",
+        "de": "Bodenfreiheit vorne"
+      },
+      "unit": "mm"
+    },
+    {
+      "id": "shock_front",
+      "section": "Front shock",
+      "type": "Text",
+      "labels": {
+        "pl": "Amortyzator przód",
+        "en": "Front shock",
+        "de": "Stoßdämpfer vorne"
+      }
+    },
+    {
+      "id": "shock_shaft_front",
+      "section": "Front shock",
+      "type": "Text",
+      "labels": {
+        "pl": "Tłoczysko przód",
+        "en": "Front shock shaft",
+        "de": "Kolbenstange vorne"
+      }
+    },
+    {
+      "id": "piston_front_holes",
+      "section": "Front shock",
+      "type": "Number",
+      "labels": {
+        "pl": "Tłok przód, liczba otworów",
+        "en": "Front piston holes",
+        "de": "Kolben vorne, Löcher"
+      }
+    },
+    {
+      "id": "piston_front_mm",
+      "section": "Front shock",
+      "type": "Number",
+      "labels": {
+        "pl": "Tłok przód, średnica otworu",
+        "en": "Front piston hole size",
+        "de": "Kolben vorne, Lochgröße"
+      },
+      "unit": "mm"
+    },
+    {
+      "id": "oring_front",
+      "section": "Front shock",
+      "type": "Text",
+      "labels": {
+        "pl": "O-ring przód",
+        "en": "Front O-ring",
+        "de": "O-Ring vorne"
+      }
+    },
+    {
+      "id": "retainer_front",
+      "section": "Front shock",
+      "type": "Text",
+      "labels": {
+        "pl": "Retainer przód",
+        "en": "Front retainer",
+        "de": "Halter vorne"
+      }
+    },
+    {
+      "id": "retainer_front_mm",
+      "section": "Front shock",
+      "type": "Number",
+      "labels": {
+        "pl": "Retainer przód, wymiar",
+        "en": "Front retainer size",
+        "de": "Halter vorne, Maß"
+      },
+      "unit": "mm"
+    },
+    {
+      "id": "motor_position",
+      "section": "Rear",
+      "type": "Text",
+      "labels": {
+        "pl": "Pozycja silnika",
+        "en": "Motor position",
+        "de": "Motorposition"
+      }
+    },
+    {
+      "id": "shock_tower",
+      "section": "Rear",
+      "type": "Text",
+      "labels": {
+        "pl": "Wieża amortyzatorów",
+        "en": "Shock tower",
+        "de": "Dämpferbrücke"
+      }
+    },
+    {
+      "id": "shock_tower_spacer_mm",
+      "section": "Rear",
+      "type": "Number",
+      "labels": {
+        "pl": "Dystans wieży",
+        "en": "Shock tower spacer",
+        "de": "Dämpferbrücke, Distanz"
+      },
+      "unit": "mm"
+    },
+    {
+      "id": "rear_hub_carrier",
+      "section": "Rear",
+      "type": "Text",
+      "labels": {
+        "pl": "Nośnik piasty tył",
+        "en": "Rear hub carrier",
+        "de": "Hinterachsträger"
+      }
+    },
+    {
+      "id": "rear_wheel_hub",
+      "section": "Rear",
+      "type": "Text",
+      "labels": {
+        "pl": "Piasta tył",
+        "en": "Rear wheel hub",
+        "de": "Radnabe hinten"
+      }
+    },
+    {
+      "id": "rear_wheel_hub_mm",
+      "section": "Rear",
+      "type": "Number",
+      "labels": {
+        "pl": "Piasta tył, wymiar",
+        "en": "Rear wheel hub size",
+        "de": "Radnabe hinten, Maß"
+      },
+      "unit": "mm"
+    },
+    {
+      "id": "sway_bar_mm",
+      "section": "Rear",
+      "type": "Number",
+      "labels": {
+        "pl": "Stabilizator, średnica",
+        "en": "Sway bar diameter",
+        "de": "Stabilisator, Durchmesser"
+      },
+      "unit": "mm"
+    },
+    {
+      "id": "diff_rear_type",
+      "section": "Rear",
+      "type": "Text",
+      "labels": {
+        "pl": "Dyferencjał",
+        "en": "Diff",
+        "de": "Differential"
+      }
+    },
+    {
+      "id": "diff_oil",
+      "section": "Rear",
+      "type": "Text",
+      "labels": {
+        "pl": "Olej dyferencjału",
+        "en": "Diff oil",
+        "de": "Differentialöl"
+      }
+    },
+    {
+      "id": "sus_mount_rf",
+      "section": "Rear",
+      "type": "Text",
+      "labels": {
+        "pl": "Mocowanie wahacza RF",
+        "en": "Sus mount RF",
+        "de": "Querlenkerhalter RF"
+      }
+    },
+    {
+      "id": "sus_mount_rf_bushing",
+      "section": "Rear",
+      "type": "Text",
+      "labels": {
+        "pl": "Tuleja RF",
+        "en": "Bushing RF",
+        "de": "Buchse RF"
+      }
+    },
+    {
+      "id": "sus_arm_rear",
+      "section": "Rear",
+      "type": "Text",
+      "labels": {
+        "pl": "Wahacz tył",
+        "en": "Rear sus arm",
+        "de": "Querlenker hinten"
+      }
+    },
+    {
+      "id": "sus_arm_shape_rear",
+      "section": "Rear",
+      "type": "Text",
+      "labels": {
+        "pl": "Kształt wahacza tył",
+        "en": "Rear sus arm shape",
+        "de": "Querlenkerform hinten"
+      }
+    },
+    {
+      "id": "spacer_under_sus_mount_rf_mm",
+      "section": "Rear",
+      "type": "Number",
+      "labels": {
+        "pl": "Dystans pod mocowaniem RF",
+        "en": "Spacer under sus-mount RF",
+        "de": "Distanz unter Halter RF"
+      },
+      "unit": "mm"
+    },
+    {
+      "id": "spacer_under_sus_mount_rr_mm",
+      "section": "Rear",
+      "type": "Number",
+      "labels": {
+        "pl": "Dystans pod mocowaniem RR",
+        "en": "Spacer under sus-mount RR",
+        "de": "Distanz unter Halter RR"
+      },
+      "unit": "mm"
+    },
+    {
+      "id": "sus_mount_rr",
+      "section": "Rear",
+      "type": "Text",
+      "labels": {
+        "pl": "Mocowanie wahacza RR",
+        "en": "Sus mount RR",
+        "de": "Querlenkerhalter RR"
+      }
+    },
+    {
+      "id": "sus_mount_rr_bushing",
+      "section": "Rear",
+      "type": "Text",
+      "labels": {
+        "pl": "Tuleja RR",
+        "en": "Bushing RR",
+        "de": "Buchse RR"
+      }
+    },
+    {
+      "id": "lower_sus_hole_rear",
+      "section": "Rear",
+      "type": "Text",
+      "labels": {
+        "pl": "Otwór dolnego wahacza",
+        "en": "Lower sus hole position",
+        "de": "Untere Querlenkerbohrung"
+      }
+    },
+    {
+      "id": "ride_height_rear_mm",
+      "section": "Rear",
+      "type": "Number",
+      "labels": {
+        "pl": "Prześwit tył",
+        "en": "Rear ride height",
+        "de": "Bodenfreiheit hinten"
+      },
+      "unit": "mm"
+    },
+    {
+      "id": "skid_angle_deg",
+      "section": "Rear",
+      "type": "Number",
+      "labels": {
+        "pl": "Kąt skid",
+        "en": "Skid angle",
+        "de": "Skid-Winkel"
+      },
+      "unit": "deg"
+    },
+    {
+      "id": "shock_rear",
+      "section": "Rear shock",
+      "type": "Text",
+      "labels": {
+        "pl": "Amortyzator tył",
+        "en": "Rear shock",
+        "de": "Stoßdämpfer hinten"
+      }
+    },
+    {
+      "id": "shock_shaft_rear",
+      "section": "Rear shock",
+      "type": "Text",
+      "labels": {
+        "pl": "Tłoczysko tył",
+        "en": "Rear shock shaft",
+        "de": "Kolbenstange hinten"
+      }
+    },
+    {
+      "id": "piston_rear_holes",
+      "section": "Rear shock",
+      "type": "Number",
+      "labels": {
+        "pl": "Tłok tył, liczba otworów",
+        "en": "Rear piston holes",
+        "de": "Kolben hinten, Löcher"
+      }
+    },
+    {
+      "id": "piston_rear_mm",
+      "section": "Rear shock",
+      "type": "Number",
+      "labels": {
+        "pl": "Tłok tył, średnica otworu",
+        "en": "Rear piston hole size",
+        "de": "Kolben hinten, Lochgröße"
+      },
+      "unit": "mm"
+    },
+    {
+      "id": "oring_rear",
+      "section": "Rear shock",
+      "type": "Text",
+      "labels": {
+        "pl": "O-ring tył",
+        "en": "Rear O-ring",
+        "de": "O-Ring hinten"
+      }
+    },
+    {
+      "id": "retainer_rear",
+      "section": "Rear shock",
+      "type": "Text",
+      "labels": {
+        "pl": "Retainer tył",
+        "en": "Rear retainer",
+        "de": "Halter hinten"
+      }
+    },
+    {
+      "id": "retainer_rear_mm",
+      "section": "Rear shock",
+      "type": "Number",
+      "labels": {
+        "pl": "Retainer tył, wymiar",
+        "en": "Rear retainer size",
+        "de": "Halter hinten, Maß"
+      },
+      "unit": "mm"
+    },
+    {
+      "id": "chassis_brace_front",
+      "section": "Chassis",
+      "type": "Text",
+      "labels": {
+        "pl": "Usztywnienie podwozia przód",
+        "en": "Front chassis brace",
+        "de": "Chassisstrebe vorne"
+      }
+    },
+    {
+      "id": "weight_g",
+      "section": "Chassis",
+      "type": "Number",
+      "labels": {
+        "pl": "Obciążnik",
+        "en": "Weight",
+        "de": "Gewicht"
+      },
+      "unit": "g"
+    },
+    {
+      "id": "weight_location",
+      "section": "Chassis",
+      "type": "Text",
+      "labels": {
+        "pl": "Położenie obciążnika",
+        "en": "Weight location",
+        "de": "Gewichtsposition"
+      }
+    },
+    {
+      "id": "wheel_front",
+      "section": "Wheel",
+      "type": "Text",
+      "labels": {
+        "pl": "Felga przód",
+        "en": "Front wheel",
+        "de": "Felge vorne"
+      }
+    },
+    {
+      "id": "wheel_offset_front_mm",
+      "section": "Wheel",
+      "type": "Number",
+      "labels": {
+        "pl": "Offset przód",
+        "en": "Front offset",
+        "de": "Einpresstiefe vorne"
+      },
+      "unit": "mm"
+    },
+    {
+      "id": "wheel_rear",
+      "section": "Wheel",
+      "type": "Text",
+      "labels": {
+        "pl": "Felga tył",
+        "en": "Rear wheel",
+        "de": "Felge hinten"
+      }
+    },
+    {
+      "id": "wheel_offset_rear_mm",
+      "section": "Wheel",
+      "type": "Number",
+      "labels": {
+        "pl": "Offset tył",
+        "en": "Rear offset",
+        "de": "Einpresstiefe hinten"
+      },
+      "unit": "mm"
+    },
+    {
+      "id": "servo",
+      "section": "Electrical",
+      "type": "Text",
+      "labels": {
+        "pl": "Serwo",
+        "en": "Servo",
+        "de": "Servo"
+      }
+    },
+    {
+      "id": "servo_horn_mm",
+      "section": "Electrical",
+      "type": "Number",
+      "labels": {
+        "pl": "Orczyk serwa",
+        "en": "Servo horn",
+        "de": "Servohorn"
+      },
+      "unit": "mm"
+    },
+    {
+      "id": "servo_position",
+      "section": "Electrical",
+      "type": "Text",
+      "labels": {
+        "pl": "Pozycja serwa",
+        "en": "Servo position",
+        "de": "Servoposition"
+      }
+    },
+    {
+      "id": "gyro",
+      "section": "Electrical",
+      "type": "Text",
+      "labels": {
+        "pl": "Żyroskop",
+        "en": "Gyro",
+        "de": "Gyro"
+      }
+    },
+    {
+      "id": "gyro_gain",
+      "section": "Electrical",
+      "type": "Number",
+      "labels": {
+        "pl": "Gain żyroskopu",
+        "en": "Gyro gain",
+        "de": "Gyro-Gain"
+      }
+    },
+    {
+      "id": "gyro_carve",
+      "section": "Electrical",
+      "type": "Number",
+      "labels": {
+        "pl": "Carve żyroskopu",
+        "en": "Gyro carve",
+        "de": "Gyro-Carve"
+      }
+    },
+    {
+      "id": "motor",
+      "section": "Electrical",
+      "type": "Text",
+      "labels": {
+        "pl": "Silnik",
+        "en": "Motor",
+        "de": "Motor"
+      }
+    },
+    {
+      "id": "motor_timing_deg",
+      "section": "Electrical",
+      "type": "Number",
+      "labels": {
+        "pl": "Wyprzedzenie silnika",
+        "en": "Motor timing",
+        "de": "Motor-Timing"
+      },
+      "unit": "deg"
+    },
+    {
+      "id": "battery",
+      "section": "Electrical",
+      "type": "Text",
+      "labels": {
+        "pl": "Akumulator",
+        "en": "Battery",
+        "de": "Akku"
+      }
+    },
+    {
+      "id": "battery_installation",
+      "section": "Electrical",
+      "type": "Text",
+      "labels": {
+        "pl": "Montaż akumulatora",
+        "en": "Battery installation",
+        "de": "Akku-Einbau"
+      }
+    },
+    {
+      "id": "pinion_teeth",
+      "section": "Electrical",
+      "type": "Number",
+      "labels": {
+        "pl": "Zębnik (pinion)",
+        "en": "Pinion gear",
+        "de": "Motorritzel (Pinion)"
+      },
+      "unit": "T"
+    },
+    {
+      "id": "spur_teeth",
+      "section": "Electrical",
+      "type": "Number",
+      "labels": {
+        "pl": "Zębatka główna (spur)",
+        "en": "Spur gear",
+        "de": "Hauptzahnrad (Spur)"
+      },
+      "unit": "T"
+    },
+    {
+      "id": "internal_ratio",
+      "section": "Electrical",
+      "type": "Number",
+      "labels": {
+        "pl": "Przełożenie wewnętrzne",
+        "en": "Internal ratio",
+        "de": "Interne Übersetzung"
+      }
+    },
+    {
+      "id": "esc",
+      "section": "Electrical",
+      "type": "Text",
+      "labels": {
+        "pl": "Regulator (ESC)",
+        "en": "ESC",
+        "de": "Regler (ESC)"
+      }
+    },
+    {
+      "id": "esc_boost",
+      "section": "Electrical",
+      "type": "Number",
+      "labels": {
+        "pl": "Boost",
+        "en": "Boost",
+        "de": "Boost"
+      }
+    },
+    {
+      "id": "esc_turbo",
+      "section": "Electrical",
+      "type": "Number",
+      "labels": {
+        "pl": "Turbo",
+        "en": "Turbo",
+        "de": "Turbo"
+      }
+    }
+  ]
+}

@@ -13,17 +13,43 @@
     <!-- Display -->
     <ApplicationTitle>RCsetup</ApplicationTitle>
     <ApplicationId>com.olimek.rcsetup</ApplicationId>
-    <ApplicationDisplayVersion>0.1.0</ApplicationDisplayVersion>
-    <ApplicationVersion>1</ApplicationVersion>
+    <ApplicationDisplayVersion>0.3.0</ApplicationDisplayVersion>
+    <ApplicationVersion>4</ApplicationVersion>
 
     <SupportedOSPlatformVersion>21.0</SupportedOSPlatformVersion>
   </PropertyGroup>
 
+  <PropertyGroup Condition="'$(GITHUB_HEAD_REF)' == 'feature/rcsetup-integrated' Or '$(GITHUB_REF_NAME)' == 'feature/rcsetup-integrated' Or '$(IntegratedPreview)' == 'true'">
+    <ApplicationId>com.olimek.rcsetup.mvp</ApplicationId>
+    <ApplicationTitle>RCsetup MVP</ApplicationTitle>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(GITHUB_HEAD_REF)' == 'feature/caster-guided' Or '$(GITHUB_REF_NAME)' == 'feature/caster-guided' Or '$(CasterPreview)' == 'true'">
+    <ApplicationId>com.olimek.rcsetup.caster</ApplicationId>
+    <ApplicationTitle>RCsetup Caster</ApplicationTitle>
+    <ApplicationDisplayVersion>0.2.1</ApplicationDisplayVersion>
+    <ApplicationVersion>3</ApplicationVersion>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(GITHUB_HEAD_REF)' == 'feature/android-compatibility' Or '$(GITHUB_REF_NAME)' == 'feature/android-compatibility' Or '$(CompatibilityPreview)' == 'true'">
+    <ApplicationId>com.olimek.rcsetup.compat</ApplicationId>
+    <ApplicationTitle>RCsetup Kompatybilność</ApplicationTitle>
+    <ApplicationDisplayVersion>0.2.2</ApplicationDisplayVersion>
+    <ApplicationVersion>4</ApplicationVersion>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(GITHUB_HEAD_REF)' == 'preview/workshop-02' Or '$(GITHUB_REF_NAME)' == 'preview/workshop-02' Or '$(WorkshopPreview)' == 'true'">
+    <ApplicationId>com.olimek.rcsetup.workshop</ApplicationId>
+    <ApplicationTitle>RCsetup UI 0.2</ApplicationTitle>
+    <ApplicationDisplayVersion>0.2.0</ApplicationDisplayVersion>
+    <ApplicationVersion>2</ApplicationVersion>
+  </PropertyGroup>
+
   <ItemGroup>
+    <EmbeddedResource Include="Resources/Raw/templates/*.json" LogicalName="templates/%(Filename)%(Extension)" />
     <PackageReference Include="Microsoft.Maui.Controls" Version="10.0.130" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.0" />
-    <!-- Pinned: 2.1.11 (transitive) has GHSA-2m69-gcr7-jv3q (high). Checked with: dotnet list package vulnerable (include transitive). -->
-    <PackageReference Include="SQLitePCLRaw.lib.e_sqlite3" Version="3.53.3" />
+    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.5" />
   </ItemGroup>
 
 </Project>

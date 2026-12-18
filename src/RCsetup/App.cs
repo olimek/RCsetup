@@ -1,9 +1,10 @@
 namespace RCsetup;
 
-public class App : Application
+public class App(IServiceProvider services) : Application
 {
     protected override Window CreateWindow(IActivationState? activationState)
     {
-        return new Window(new MainPage());
+        UserAppTheme = AppTheme.Dark;
+        return new Window(new NavigationPage(new MainPage(services)) { BarBackgroundColor = Ui.Paper, BarTextColor = Colors.White });
     }
 }

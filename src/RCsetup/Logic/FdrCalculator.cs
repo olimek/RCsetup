@@ -29,6 +29,13 @@ public static class FdrCalculator
                 System.Globalization.CultureInfo.InvariantCulture, out var v)
             && v > 0)
             return (v, true);
+        if (template.Id == "universal-drift" &&
+            setup.Values.TryGetValue("chassis_model", out var model))
+        {
+            var match = Defaults.Value.FirstOrDefault(c => c.Name == model && c.Template.Id != template.Id);
+            if (match != null) return (match.Template.InternalRatio, match.Template.InternalRatioConfirmed);
+        }
         return (template.InternalRatio, template.InternalRatioConfirmed);
     }
+    private static readonly Lazy<Chassis[]> Defaults = new(Chassis.Discover);
 }
