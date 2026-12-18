@@ -10,4 +10,5 @@ public sealed record Setup(
     int TemplateVersion,
     IReadOnlyDictionary<string, string> Values,
     DateTimeOffset CreatedAt,
-    string Name = "");
+    string Name = "",
+    string Author = "");

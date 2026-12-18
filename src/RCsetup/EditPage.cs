@@ -11,6 +11,7 @@ internal sealed class EditPage : ContentPage
     private readonly Setup original;
     private readonly Dictionary<string, string> draft;
     private readonly Entry name = Ui.Input("Np. Beton • trening 01");
+    private readonly Entry author = Ui.Input("Imię lub pseudonim (opcjonalnie)");
     private readonly Picker section = Ui.Select("Sekcja");
     private readonly VerticalStackLayout fields = new() { Spacing = 14 };
     private readonly Label fdr = Ui.Text("", 16, true);
@@ -26,6 +27,8 @@ internal sealed class EditPage : ContentPage
             new Dictionary<string, string>(), DateTimeOffset.UtcNow);
         draft = new(original.Values);
         name.Text = original.Name;
+        author.Text = original.Author;
+        author.MaxLength = 80;
         Title = chassis.Name;
         BackgroundColor = Ui.Paper;
         sections = template.Fields.Select(f => Group(f.Id, f.Section)).Distinct().ToArray();
@@ -63,7 +66,7 @@ internal sealed class EditPage : ContentPage
         scroll.Content = new VerticalStackLayout
         {
             Padding = 16, Spacing = 12,
-            Children = { Ui.Text("Nazwa konfiguracji", 17, true), name, model, fdr,
+            Children = { Ui.Text("Nazwa konfiguracji", 17, true), name, Ui.Text("Autor", 17, true), author, model, fdr,
                 Ui.Row(Shortcut("Geometria"), Shortcut("Zawieszenie")), section, Ui.Card(fields) }
         };
         var save = Ui.Action("Zapisz konfigurację", Save, true);
@@ -221,7 +224,7 @@ internal sealed class EditPage : ContentPage
             }
             values[field.Id] = value;
         }
-        var result = original with { Name = name.Text.Trim(), Values = values };
+        var result = original with { Name = name.Text.Trim(), Author = (author.Text ?? "").Trim(), Values = values };
         saving = true;
         scroll.IsEnabled = false;
         NavigationPage.SetHasBackButton(this, false);

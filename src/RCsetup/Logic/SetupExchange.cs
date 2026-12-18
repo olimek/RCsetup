@@ -15,7 +15,7 @@ public static class SetupExchange
         var packet = new JsonObject
         {
             ["format"] = "RCsetup/1", ["template"] = setup.TemplateId,
-            ["version"] = setup.TemplateVersion, ["name"] = setup.Name, ["values"] = values
+            ["version"] = setup.TemplateVersion, ["name"] = setup.Name, ["author"] = setup.Author, ["values"] = values
         };
         var text = packet.ToJsonString();
         if (System.Text.Encoding.UTF8.GetByteCount(text) > Limit) throw new InvalidDataException("Plik przekracza 256 KiB.");
@@ -41,7 +41,15 @@ public static class SetupExchange
                 || !values.TryAdd(item.Name,normalized))
                 throw new InvalidDataException("Nieprawidłowe pole: " + item.Name);
         }
+        string author = "";
+        if (root.TryGetProperty("author", out var authorElement))
+        {
+            if (authorElement.ValueKind != JsonValueKind.String)
+                throw new InvalidDataException("Nieprawidłowy autor.");
+            author = (authorElement.GetString() ?? "").Trim();
+            if (author.Length > 80) throw new InvalidDataException("Autor może mieć maksymalnie 80 znaków.");
+        }
         return new Setup(Guid.NewGuid(),schema.Id,schema.Version,values,DateTimeOffset.UtcNow,
-            root.GetProperty("name").GetString() ?? "Import");
+            root.GetProperty("name").GetString() ?? "Import", author);
     }
 }

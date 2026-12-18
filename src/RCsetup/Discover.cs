@@ -13,7 +13,7 @@ public sealed partial class MainPage
     {
         try
         {
-            if (!await DisplayAlertAsync("Udostępnić setup?", "Plik JSON zawiera wszystkie zapisane pola, w tym kierowcę, tor i notatki. Odbiorca może zaimportować kopię w RCsetup.", "Udostępnij", "Anuluj")) return;
+            if (!await DisplayAlertAsync("Udostępnić setup?", "Plik JSON zawiera wszystkie zapisane pola, w tym autora, kierowcę, tor i notatki. Odbiorca może zaimportować kopię w RCsetup.", "Udostępnij", "Anuluj")) return;
             var path = Path.Combine(FileSystem.CacheDirectory, $"RCsetup-{Guid.NewGuid():N}.json");
             await File.WriteAllTextAsync(path,SetupExchange.Write(setup));
             await Share.Default.RequestAsync(new ShareFileRequest
@@ -95,12 +95,13 @@ public sealed partial class MainPage
             {
                 var track = s.Values.GetValueOrDefault("track_surface") ?? "Brak nawierzchni";
                 if (surface.SelectedIndex>0 && surface.SelectedItem as string != track) continue;
-                if (!(Car(s)+" "+Ui.Name(s)+" "+string.Join(" ",s.Values.Values)).Contains(query.Text?.Trim() ?? "",StringComparison.OrdinalIgnoreCase)) continue;
+                if (!(Car(s)+" "+Ui.Name(s)+" "+s.Author+" "+string.Join(" ",s.Values.Values)).Contains(query.Text?.Trim() ?? "",StringComparison.OrdinalIgnoreCase)) continue;
                 shown++;
                 var stack = new VerticalStackLayout { Spacing=10 };
                 stack.Add(Ui.Highlight(Car(s)+"   ·   "+track,13));
                 stack.Add(Ui.Text(Ui.Name(s),20,true));
                 if (feed==0) stack.Add(Ui.Text("Przykładowe ustawienia",13));
+                if (!string.IsNullOrWhiteSpace(s.Author)) stack.Add(Ui.Text("Autor: " + s.Author));
                 if (s.Values.TryGetValue("driver", out var driver)) stack.Add(Ui.Text(driver));
                 stack.Add(Ui.Text($"Camber P / T     {s.Values.GetValueOrDefault("camber_front_deg") ?? "—"}°   /   {s.Values.GetValueOrDefault("camber_rear_deg") ?? "—"}°"));
                 stack.Add(Ui.Row(Ui.Action("Szczegóły",()=>Details(s)),feed==2
@@ -119,6 +120,7 @@ public sealed partial class MainPage
         var stack = new VerticalStackLayout { Spacing=12, Padding=18 };
         stack.Add(Ui.Highlight(Car(s)));
         stack.Add(Ui.Text(Ui.Name(s),24,true));
+        if (!string.IsNullOrWhiteSpace(s.Author)) stack.Add(Ui.Text("Autor: " + s.Author));
         stack.Add(Ui.Action("Kopiuj do garażu",()=>Edit(Copy(s)),true));
         stack.Add(Ui.Action("Porównaj",()=>Compare(s)));
         foreach (var f in Model(s).Template.Fields)

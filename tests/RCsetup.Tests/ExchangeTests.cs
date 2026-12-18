@@ -12,10 +12,11 @@ public class ExchangeTests
         var t = Chassis.Load("test","universal.json").Template;
         var a = new Setup(Guid.NewGuid(), t.Id, t.Version, new Dictionary<string,string>
             { ["shock_oil_front"]="300 cSt", ["shock_oil_rear"]="250 cSt",
-              ["toe_front_per_wheel_deg"]="-1.5" },DateTimeOffset.UtcNow,"Łuki");
+              ["toe_front_per_wheel_deg"]="-1.5" },DateTimeOffset.UtcNow,"Łuki", "Michał Żółć");
         var b = SetupExchange.Read(SetupExchange.Write(a), [t]);
         Assert.NotEqual(a.Id,b.Id);
         Assert.Equal(a.Name,b.Name);
+        Assert.Equal(a.Author,b.Author);
         foreach (var entry in a.Values) Assert.Equal(entry.Value,b.Values[entry.Key]);
     }
 
@@ -41,6 +42,26 @@ public class ExchangeTests
         Assert.Equal(values.Count, copy.Values.Count);
         foreach (var pair in values) Assert.Equal(pair.Value, copy.Values[pair.Key]);
         Assert.False(copy.Values.ContainsKey("shock_oil_rear"));
+    }
+
+    [Fact]
+    public void ImportsOlderPacketWithoutAuthor()
+    {
+        var template = Chassis.Load("test", "universal.json").Template;
+        var original = new Setup(Guid.NewGuid(), template.Id, template.Version,
+            new Dictionary<string, string>(), DateTimeOffset.UtcNow, "Starszy");
+        var packet = System.Text.Json.Nodes.JsonNode.Parse(SetupExchange.Write(original))!.AsObject();
+        packet.Remove("author");
+        Assert.Equal("", SetupExchange.Read(packet.ToJsonString(), [template]).Author);
+    }
+
+    [Fact]
+    public void RejectsOverlongAuthor()
+    {
+        var template = Chassis.Load("test", "universal.json").Template;
+        var original = new Setup(Guid.NewGuid(), template.Id, template.Version,
+            new Dictionary<string, string>(), DateTimeOffset.UtcNow, "Test", new string('A', 81));
+        Assert.Throws<InvalidDataException>(() => SetupExchange.Read(SetupExchange.Write(original), [template]));
     }
 
     [Fact]

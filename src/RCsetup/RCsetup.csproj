@@ -13,15 +13,22 @@
     <!-- Display -->
     <ApplicationTitle>RCsetup</ApplicationTitle>
     <ApplicationId>com.olimek.rcsetup</ApplicationId>
-    <ApplicationDisplayVersion>0.2.1</ApplicationDisplayVersion>
-    <ApplicationVersion>3</ApplicationVersion>
+    <ApplicationDisplayVersion>0.3.0</ApplicationDisplayVersion>
+    <ApplicationVersion>4</ApplicationVersion>
 
     <SupportedOSPlatformVersion>21.0</SupportedOSPlatformVersion>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(GITHUB_HEAD_REF)' == 'feature/rcsetup-integrated' Or '$(GITHUB_REF_NAME)' == 'feature/rcsetup-integrated' Or '$(IntegratedPreview)' == 'true'">
+    <ApplicationId>com.olimek.rcsetup.mvp</ApplicationId>
+    <ApplicationTitle>RCsetup MVP</ApplicationTitle>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(GITHUB_HEAD_REF)' == 'feature/caster-guided' Or '$(GITHUB_REF_NAME)' == 'feature/caster-guided' Or '$(CasterPreview)' == 'true'">
     <ApplicationId>com.olimek.rcsetup.caster</ApplicationId>
     <ApplicationTitle>RCsetup Caster</ApplicationTitle>
+    <ApplicationDisplayVersion>0.2.1</ApplicationDisplayVersion>
+    <ApplicationVersion>3</ApplicationVersion>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(GITHUB_HEAD_REF)' == 'feature/android-compatibility' Or '$(GITHUB_REF_NAME)' == 'feature/android-compatibility' Or '$(CompatibilityPreview)' == 'true'">
@@ -34,6 +41,8 @@
   <PropertyGroup Condition="'$(GITHUB_HEAD_REF)' == 'preview/workshop-02' Or '$(GITHUB_REF_NAME)' == 'preview/workshop-02' Or '$(WorkshopPreview)' == 'true'">
     <ApplicationId>com.olimek.rcsetup.workshop</ApplicationId>
     <ApplicationTitle>RCsetup UI 0.2</ApplicationTitle>
+    <ApplicationDisplayVersion>0.2.0</ApplicationDisplayVersion>
+    <ApplicationVersion>2</ApplicationVersion>
   </PropertyGroup>
 
   <ItemGroup>

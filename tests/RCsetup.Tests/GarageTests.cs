@@ -164,9 +164,11 @@ public class GarageTests
             var repo = new SetupRepository(path);
             var old = Assert.Single(repo.ListByTemplate("reve-d-rdx"));
             Assert.Equal("", old.Name);
-            repo.Save(old with { Name = "Próba" });
+            Assert.Equal("", old.Author);
+            repo.Save(old with { Name = "Próba", Author = "Michał Żółć" });
             repo = new SetupRepository(path);
             Assert.Equal("Próba", repo.Get(id)!.Name);
+            Assert.Equal("Michał Żółć", repo.Get(id)!.Author);
             Assert.Equal("20", Assert.Single(repo.ListByTemplate("reve-d-rdx")).Values["pinion_teeth"]);
             Assert.Empty(repo.ListByTemplate("reve-d-mc3"));
             repo.Delete(id);
