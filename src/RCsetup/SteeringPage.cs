@@ -30,14 +30,14 @@ internal sealed class SteeringPage : ContentPage
         Title = title;
         this.ack = ack;
         BackgroundColor = Ui.Paper;
-        side.ItemsSource = ack ? new[] { "Wstaw Δ w lewo", "Wstaw Δ w prawo" }
-            : new[] { "Lewe koło", "Prawe koło" };
+        side.IsVisible = ack;
+        side.ItemsSource = new[] { "Wstaw Δ w lewo", "Wstaw Δ w prawo" };
         side.SelectedIndex = 0;
         edge.ItemsSource = new[] { "Lewa krawędź", "Prawa krawędź", "Górna krawędź", "Dolna krawędź" };
         edge.SelectedIndex = lastEdge;
         edge.SelectedIndexChanged += (_, _) =>
         {
-            if (edge.SelectedIndex < 0) return;
+            if (edge.SelectedIndex < 0 || result.HasValue) return;
             lastEdge = edge.SelectedIndex;
             reader.ShortEdge = lastEdge >= 2;
             reader.Clear();
@@ -50,8 +50,11 @@ internal sealed class SteeringPage : ContentPage
         take = new Button { Text = "Pobierz kąt", BackgroundColor = Ui.Accent, TextColor = Colors.White, MinimumHeightRequest = 50 };
         take.Clicked += (_, _) =>
         {
+            if (!available || result.HasValue) return;
             if (armed != 0) { Cancel(); hint.Text = Step(); return; }
             reader.Clear();
+            reader.Collect = true;
+            timer.Start();
             armed = Environment.TickCount64 + 6000;
             take.Text = "Anuluj pobieranie";
             hint.Text = "Przytrzymaj nieruchomo…";
@@ -61,13 +64,13 @@ internal sealed class SteeringPage : ContentPage
             if (result is not double value) return;
             accept(value.ToString("0.0", CultureInfo.InvariantCulture));
             await Navigation.PopAsync();
-        });
+        }, true);
         Content = new ScrollView { Content = new VerticalStackLayout {
             Padding = 18, Spacing = 14, Children = {
                 Ui.Text("Ekran do góry. Wybraną krawędź oprzyj o bok twardej opony w dwóch punktach na wysokości osi. Nie przesuwaj auta."),
                 MeasurementGuide.View(false), edge, side,
                 Ui.Text(ack ? "Zacznij na wprost. Dla każdej pary utrzymuj ten sam skręt. Wybierz wcześniej, którą różnicę wstawić."
-                    : "Koła na wprost. Zbieżność dodatnia, rozbieżność ujemna."),
+                    : "Koła na wprost. Zmierz oba koła tej samej osi. Znak + oznacza zbieżność, − rozbieżność."),
                 live, hint, take, summary, apply,
                 Ui.Action("Od początku", () => { Reset(); return Task.CompletedTask; })
             }
@@ -76,6 +79,8 @@ internal sealed class SteeringPage : ContentPage
 
     void Cancel()
     {
+        timer.Stop();
+        reader.Collect = false;
         armed = 0;
         take.Text = "Pobierz kąt";
     }
@@ -86,6 +91,8 @@ internal sealed class SteeringPage : ContentPage
         samples.Clear();
         reader.Clear();
         result = null;
+        take.IsVisible = true;
+        apply.IsVisible = false;
         take.IsEnabled = available;
         side.IsEnabled = edge.IsEnabled = true;
         apply.IsEnabled = false;
@@ -101,7 +108,7 @@ internal sealed class SteeringPage : ContentPage
                "Pełny skręt w lewo • lewe koło", "Trzymaj skręt w lewo • prawe koło",
                "Pełny skręt w prawo • lewe koło", "Trzymaj skręt w prawo • prawe koło",
                "Na wprost • ponownie lewe koło (kontrola)"]
-            : ["Ustaw wybraną krawędź równolegle do osi auta.", "Przyłóż do wybranego koła.", "Wróć do osi auta (kontrola)."];
+            : ["Przyłóż telefon do lewego koła.", "Przełóż telefon do prawego koła."];
         return $"{samples.Count + 1}/{steps.Length}   {steps[samples.Count]}";
     }
 
@@ -126,11 +133,21 @@ internal sealed class SteeringPage : ContentPage
         }
         samples.Add(yaw);
         side.IsEnabled = false;
-        MeasurementGuide.Signal();
-        if (samples.Count < (ack ? 7 : 3))
+        if (samples.Count < (ack ? 7 : 2))
         {
             hint.Text = Step();
-            live.Text = $"Zapisano {samples.Count}";
+            live.Text = ack ? $"Zapisano {samples.Count}" : "Lewe zapisane";
+            MeasurementGuide.Signal();
+            return;
+        }
+        if (!ack)
+        {
+            var toe = SteeringMath.PairToe(samples[0], samples[1]);
+            result = toe.Mean;
+            live.Text = $"{toe.Mean:+0.0;-0.0;0.0}°";
+            hint.Text = "Średnia na koło • tę wartość wstawisz do formularza.";
+            summary.Text = $"Łącznie na osi {toe.Total:+0.0;-0.0;0.0}°";
+            Complete();
             return;
         }
         double drift = SteeringMath.Line(samples[^1], samples[0]);
@@ -140,38 +157,41 @@ internal sealed class SteeringPage : ContentPage
             hint.Text = $"Błąd powrotu {drift:F1}°. Powtórz serię. " + Step();
             return;
         }
-        if (ack)
+        var l = SteeringMath.Turn(samples[0], samples[1], samples[2], samples[3], true);
+        var r = SteeringMath.Turn(samples[0], samples[1], samples[4], samples[5], false);
+        if (new[] { l.Inner, l.Outer, r.Inner, r.Outer }.Any(a => a <= 0 || a >= 90))
         {
-            var l = SteeringMath.Turn(samples[0], samples[1], samples[2], samples[3], true);
-            var r = SteeringMath.Turn(samples[0], samples[1], samples[4], samples[5], false);
-            if (new[] { l.Inner, l.Outer, r.Inner, r.Outer }.Any(a => a <= 0 || a >= 90))
-            {
-                Reset();
-                hint.Text = "Sprawdź kierunek skrętu i krawędź. " + Step();
-                return;
-            }
-            result = side.SelectedIndex == 0 ? l.Difference : r.Difference;
-            summary.Text = $"Maks. skręt • wewn. / zewn. / Δ\nW lewo   {l.Inner:F1}° / {l.Outer:F1}° / {l.Difference:F1}°\nW prawo   {r.Inner:F1}° / {r.Outer:F1}° / {r.Difference:F1}°";
+            Reset();
+            hint.Text = "Sprawdź kierunek skrętu i krawędź. " + Step();
+            return;
         }
-        else result = SteeringMath.Toe(SteeringMath.Line(samples[1], samples[0]), side.SelectedIndex == 0);
+        result = side.SelectedIndex == 0 ? l.Difference : r.Difference;
+        summary.Text = $"Maks. skręt • wewn. / zewn. / Δ\nW lewo   {l.Inner:F1}° / {l.Outer:F1}° / {l.Difference:F1}°\nW prawo   {r.Inner:F1}° / {r.Outer:F1}° / {r.Difference:F1}°";
         live.Text = $"{result:F1}°";
         hint.Text = $"Błąd powrotu {drift:F1}°. Wynik orientacyjny.";
-        take.IsEnabled = edge.IsEnabled = false;
+        Complete();
+    }
+
+    void Complete()
+    {
+        take.IsVisible = false;
+        edge.IsEnabled = false;
+        apply.IsVisible = true;
         apply.IsEnabled = true;
+        MeasurementGuide.Signal();
     }
 
     protected override void OnAppearing()
     {
         base.OnAppearing();
         var sensor = manager?.GetDefaultSensor(SensorType.GameRotationVector);
-        available = sensor != null && manager!.RegisterListener(reader, sensor, SensorDelay.Game);
+        available = sensor != null && manager!.RegisterListener(reader, sensor, SensorDelay.Ui);
         Reset();
-        timer.Start();
     }
 
     protected override void OnDisappearing()
     {
-        timer.Stop();
+        available = false;
         Cancel();
         manager?.UnregisterListener(reader);
         base.OnDisappearing();
@@ -180,11 +200,13 @@ internal sealed class SteeringPage : ContentPage
     sealed class Reader : Java.Lang.Object, ISensorEventListener
     {
         readonly Queue<(long Time, double Angle)> window = new();
+        public bool Collect { get; set; }
         public bool ShortEdge { get; set; }
         public void Clear() => window.Clear();
         public void OnAccuracyChanged(Sensor? sensor, SensorStatus accuracy) { }
         public void OnSensorChanged(SensorEvent? e)
         {
+            if (!Collect) return;
             var v = e?.Values;
             if (v == null || v.Count < 4) return;
             double x = v[0], y = v[1], z = v[2], w = v[3];

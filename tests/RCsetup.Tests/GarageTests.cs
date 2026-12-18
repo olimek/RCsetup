@@ -209,3 +209,23 @@ public class TyreMeasurementTests
         Assert.Equal(.1f, CamberCapture.Project(gravity, ContactFace.Bottom).Z);
     }
 }
+
+public class PairToeTests
+{
+    [Theory]
+    [InlineData(-2, 2, 4)]
+    [InlineData(2, -2, -4)]
+    [InlineData(178, -178, 4)]
+    [InlineData(-179, 179, -2)]
+    [InlineData(30, -150, 0)]
+    [InlineData(30, -147, 3)]
+    [InlineData(45, 224, -1)]
+    [InlineData(-1.25, 1, 2.25)]
+    public void SignedToeIsIndependentOfCarHeadingAndPhoneReversal(double left, double right, double expected)
+    {
+        var toe = SteeringMath.PairToe(left, right);
+        Assert.Equal(expected, toe.Total, 8);
+        Assert.Equal(expected / 2, toe.Mean, 8);
+        Assert.Equal(toe, SteeringMath.PairToe(left + 47, right + 47));
+    }
+}

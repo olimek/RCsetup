@@ -12,6 +12,13 @@ public static class SteeringMath
     public static double Line(double angle, double reference) =>
         Math.IEEERemainder(angle - reference, 180);
 
+    // Yaw increases to the left. With toe-in the right wheel points left.
+    public static (double Total, double Mean) PairToe(double left, double right)
+    {
+        double total = Line(right, left);
+        return (total, total / 2);
+    }
+
     public static double Heading(double x, double y, double z, double w, bool shortEdge) =>
         180 / Math.PI * (shortEdge
             ? Math.Atan2(2 * (x*y + z*w), 1 - 2 * (y*y + z*z))
