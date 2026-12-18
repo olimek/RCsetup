@@ -97,7 +97,9 @@ internal sealed class EditPage : ContentPage
     private static string Group(string id, string fallback) => id switch
     {
         "camber_front_deg" or "camber_rear_deg" or "toe_front_per_wheel_deg" or
-        "toe_rear_per_wheel_deg" or "caster_front_deg" or "ackermann_deg" => "Geometria",
+        "toe_rear_per_wheel_deg" or "caster_front_deg" or "ackermann_deg" or
+        "camber_front_left_deg" or "camber_front_right_deg" or "camber_rear_left_deg" or
+        "camber_rear_right_deg" or "caster_front_left_deg" or "caster_front_right_deg" => "Geometria",
         "spring_front" or "spring_rear" or "shock_oil_front" or "shock_oil_rear" => "Zawieszenie",
         _ => fallback
     };
@@ -180,10 +182,15 @@ internal sealed class EditPage : ContentPage
                 if (f.Id is "spur_teeth" or "pinion_teeth") input.Keyboard = Keyboard.Numeric;
                 input.TextChanged += (_, e) => Change(f.Id, e.NewTextValue);
                 group.Add(input);
-                if (f.Id == "caster_front_deg")
+                if (f.Id is "caster_front_deg" or "caster_front_left_deg" or "caster_front_right_deg")
+                {
+                    // Koło stałe dla pól L/P; pole osiowe zachowuje wybór koła na stronie.
+                    bool? fixedLeft = f.Id switch { "caster_front_left_deg" => true, "caster_front_right_deg" => false, _ => null };
                     group.Add(Ui.Action("Zmierz telefonem", () =>
-                        Navigation.PushAsync(new CasterPage(result => input.Text = result))));
-                if (f.Id is "camber_front_deg" or "camber_rear_deg")
+                        Navigation.PushAsync(new CasterPage(result => input.Text = result, fixedLeft))));
+                }
+                if (f.Id is "camber_front_deg" or "camber_rear_deg" or "camber_front_left_deg" or
+                    "camber_front_right_deg" or "camber_rear_left_deg" or "camber_rear_right_deg")
                     group.Add(Ui.Action("Zmierz telefonem", () =>
                         Navigation.PushAsync(new CamberPage(f.Labels["pl"], result => input.Text = result))));
                 if (f.Id is "toe_front_per_wheel_deg" or "toe_rear_per_wheel_deg" or "ackermann_deg")

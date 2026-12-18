@@ -19,6 +19,7 @@ internal sealed class CasterPage : ContentPage
     readonly CarMeasurementGuide car = new() { Vertical = true };
     readonly GraphicsView carView;
     readonly Action<string> accept;
+    readonly bool? fixedLeft;
     Quaternion zero, first, second;
     int stage;
     double firstAngle;
@@ -26,14 +27,17 @@ internal sealed class CasterPage : ContentPage
     long started;
     bool available;
 
-    public CasterPage(Action<string> accept)
+    // fixedLeft: true = lewe przednie, false = prawe przednie, null = wybór koła na stronie.
+    public CasterPage(Action<string> accept, bool? fixedLeft = null)
     {
         this.accept = accept;
+        this.fixedLeft = fixedLeft;
         source = new OrientationSource(reader.OnQuaternion);
         Title = "Caster • pomiar telefonem";
         BackgroundColor = Ui.Paper;
         wheel.ItemsSource = new[] { "Lewe przednie", "Prawe przednie" };
-        wheel.SelectedIndex = 0;
+        wheel.SelectedIndex = fixedLeft is false ? 1 : 0;
+        car.Left = wheel.SelectedIndex == 0;
         contact.ItemsSource = new[] { "Tył telefonu", "Lewa krawędź", "Prawa krawędź", "Górna krawędź", "Dolna krawędź" };
         contact.SelectedIndex = 0;
         carView = new GraphicsView { Drawable = car, HeightRequest = 260 };
@@ -62,7 +66,7 @@ internal sealed class CasterPage : ContentPage
     void Reset(string? message = null)
     {
         stage = 0; result = null; firstAngle = 0;
-        wheel.IsEnabled = contact.IsEnabled = true; apply.IsVisible = false;
+        wheel.IsEnabled = fixedLeft is null; contact.IsEnabled = true; apply.IsVisible = false;
         start.Text = "Rozpocznij pomiar"; start.IsEnabled = available;
         car.Completed = false; car.Turn = 0; carView.Invalidate();
         live.Text = "—"; detail.Text = "";

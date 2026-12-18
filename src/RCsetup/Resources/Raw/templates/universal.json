@@ -15,6 +15,28 @@
       "unit": "deg"
     },
     {
+      "id": "camber_front_left_deg",
+      "section": "Front",
+      "type": "Number",
+      "labels": {
+        "pl": "Camber przód lewy (FL)",
+        "en": "Front camber left (FL)",
+        "de": "Sturz vorne links (VL)"
+      },
+      "unit": "deg"
+    },
+    {
+      "id": "camber_front_right_deg",
+      "section": "Front",
+      "type": "Number",
+      "labels": {
+        "pl": "Camber przód prawy (FR)",
+        "en": "Front camber right (FR)",
+        "de": "Sturz vorne rechts (VR)"
+      },
+      "unit": "deg"
+    },
+    {
       "id": "toe_front_per_wheel_deg",
       "section": "Front",
       "type": "Number",
@@ -33,6 +55,28 @@
         "pl": "Kąt wyprzedzenia osi skrętu (caster)",
         "en": "Front caster",
         "de": "Nachlauf vorne"
+      },
+      "unit": "deg"
+    },
+    {
+      "id": "caster_front_left_deg",
+      "section": "Front",
+      "type": "Number",
+      "labels": {
+        "pl": "Caster przód lewy (FL)",
+        "en": "Front caster left (FL)",
+        "de": "Nachlauf vorne links (VL)"
+      },
+      "unit": "deg"
+    },
+    {
+      "id": "caster_front_right_deg",
+      "section": "Front",
+      "type": "Number",
+      "labels": {
+        "pl": "Caster przód prawy (FR)",
+        "en": "Front caster right (FR)",
+        "de": "Nachlauf vorne rechts (VR)"
       },
       "unit": "deg"
     },
@@ -64,6 +108,28 @@
         "pl": "Camber tył",
         "en": "Rear camber angle",
         "de": "Sturz hinten"
+      },
+      "unit": "deg"
+    },
+    {
+      "id": "camber_rear_left_deg",
+      "section": "Rear",
+      "type": "Number",
+      "labels": {
+        "pl": "Camber tył lewy (RL)",
+        "en": "Rear camber left (RL)",
+        "de": "Sturz hinten links (HL)"
+      },
+      "unit": "deg"
+    },
+    {
+      "id": "camber_rear_right_deg",
+      "section": "Rear",
+      "type": "Number",
+      "labels": {
+        "pl": "Camber tył prawy (RR)",
+        "en": "Rear camber right (RR)",
+        "de": "Sturz hinten rechts (HR)"
       },
       "unit": "deg"
     },
