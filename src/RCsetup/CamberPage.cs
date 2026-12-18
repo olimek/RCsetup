@@ -65,6 +65,12 @@ internal sealed class CamberPage : ContentPage
             this.accept(a.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture));
             await Navigation.PopAsync();
         }, true);
+        var car = new CarMeasurementGuide { Rear = axle.Contains("tył", StringComparison.OrdinalIgnoreCase), Vertical = true };
+        var carView = new GraphicsView { Drawable = car, HeightRequest = 300 };
+        var wheel = Ui.Select("Mierzone koło");
+        wheel.ItemsSource = new[] { "Lewe koło", "Prawe koło" };
+        wheel.SelectedIndex = 0;
+        wheel.SelectedIndexChanged += (_, _) => { car.Left = wheel.SelectedIndex != 1; carView.Invalidate(); };
         var contact = Ui.Select("Powierzchnia pomiarowa");
         contact.ItemsSource = new[] { "Tył telefonu", "Lewa krawędź", "Prawa krawędź", "Górna krawędź", "Dolna krawędź" };
         contact.SelectedIndex = (int)face;
@@ -103,11 +109,11 @@ internal sealed class CamberPage : ContentPage
         {
             Padding = 20, Spacing = 16,
             Children = {
-                contact, Ui.Card(MeasurementGuide.View(true)),
+                wheel, Ui.Card(carView), contact, Ui.Card(MeasurementGuide.View(true)),
                 Ui.Card(new VerticalStackLayout { Spacing = 8, Children = { state, angle, status } }),
                 zero, hold, apply,
                 Ui.Text("1. Wyzeruj na pionowym wzorcu raz na sesję dla każdej powierzchni. Po zmianie etui powtórz zerowanie. Oprzyj krawędź bezpośrednio o bok opony. Dla krótkiej krawędzi skieruj prawy bok telefonu ku górze, dla długiej trzymaj telefon pionowo górą do góry."),
-                Ui.Text("2. Przyłóż tę samą powierzchnię do obręczy, omijając przyciski i aparat. Nie obciążaj zawieszenia."),
+                Ui.Text("2. Przyłóż tę samą powierzchnię do boku opony, omijając przyciski i aparat. Nie obciążaj zawieszenia."),
                 Ui.Text("Góra koła do środka oznacza kąt ujemny. Zapisz konfigurację w edytorze.", 13)
             }
         }};
