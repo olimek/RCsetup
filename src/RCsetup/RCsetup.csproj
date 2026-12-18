@@ -13,10 +13,15 @@
     <!-- Display -->
     <ApplicationTitle>RCsetup</ApplicationTitle>
     <ApplicationId>com.olimek.rcsetup</ApplicationId>
-    <ApplicationDisplayVersion>0.1.0</ApplicationDisplayVersion>
-    <ApplicationVersion>1</ApplicationVersion>
+    <ApplicationDisplayVersion>0.2.0</ApplicationDisplayVersion>
+    <ApplicationVersion>2</ApplicationVersion>
 
     <SupportedOSPlatformVersion>21.0</SupportedOSPlatformVersion>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(GITHUB_HEAD_REF)' == 'preview/workshop-02' Or '$(GITHUB_REF_NAME)' == 'preview/workshop-02' Or '$(WorkshopPreview)' == 'true'">
+    <ApplicationId>com.olimek.rcsetup.workshop</ApplicationId>
+    <ApplicationTitle>RCsetup UI 0.2</ApplicationTitle>
   </PropertyGroup>
 
   <ItemGroup>

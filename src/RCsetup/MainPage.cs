@@ -73,7 +73,7 @@ public sealed partial class MainPage : ContentPage
     {
         tab = index;
         body.Clear();
-        var logo = Ui.Highlight("RCsetup", 22);
+        var logo = Ui.Highlight($"RCsetup  {AppInfo.Current.VersionString}", 18);
         logo.FontAttributes = FontAttributes.Bold | FontAttributes.Italic;
         logo.VerticalTextAlignment = TextAlignment.Center;
         var palette = Ui.Action("Motyw", Palette);
@@ -129,6 +129,8 @@ public sealed partial class MainPage : ContentPage
 
     void Home()
     {
+        if (AppInfo.Current.PackageName.EndsWith(".workshop", StringComparison.Ordinal))
+            body.Add(Ui.Highlight("WERSJA TESTOWA   ·   Osobny garaż", 13));
         var hero = new VerticalStackLayout { Spacing = 6 };
         hero.Add(Ui.Highlight(active == null ? "RC DRIFT   /   1:10" : "AKTYWNE PODWOZIE",12));
         hero.Add(Ui.Text(active == null ? "Twój pierwszy setup" : Car(active), 25, true));
