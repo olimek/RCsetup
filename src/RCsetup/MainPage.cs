@@ -243,17 +243,18 @@ public sealed partial class MainPage : ContentPage
         body.Add(Ui.Highlight(active is Setup current ? Car(current) + "   ·   " + Ui.Name(current) : "Nowy setup"));
         body.Add(Ui.Text("Przyłóż płaską krawędź telefonu bezpośrednio do opony."));
         var fields = Universal.Template.Fields.Where(f => f.Id is "camber_front_deg" or "camber_rear_deg"
-            or "toe_front_per_wheel_deg" or "toe_rear_per_wheel_deg" or "ackermann_deg").ToList();
+            or "toe_front_per_wheel_deg" or "toe_rear_per_wheel_deg" or "caster_front_deg" or "ackermann_deg").ToList();
         foreach (var field in fields)
         {
             var id = field.Id;
             var title = field.Labels["pl"];
-            var label = id == "ackermann_deg" ? "Ackermann i maks. skręt" : title;
+            var label = id == "ackermann_deg" ? "Ackermann i maks. skręt" : id == "caster_front_deg" ? "Caster przód" : title;
             if (readings.TryGetValue(id,out var value)) label += "   ·   " + value + "°";
             body.Add(Ui.Action(label, () =>
             {
                 void Accept(string result) => readings[id] = result;
                 Page sensor = id.StartsWith("camber") ? new CamberPage(title,Accept) :
+                    id == "caster_front_deg" ? new CasterPage(Accept) :
                     new SteeringPage(title,id=="ackermann_deg",Accept);
                 return Navigation.PushAsync(sensor);
             }));
