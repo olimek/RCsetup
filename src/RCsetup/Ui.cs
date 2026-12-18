@@ -5,10 +5,30 @@ namespace RCsetup;
 
 internal static class Ui
 {
-    internal static readonly Color Ink = Color.FromArgb("#162942");
-    internal static readonly Color Paper = Color.FromArgb("#EFF4F8");
-    internal static readonly Color Accent = Color.FromArgb("#006B60");
-    internal static readonly Color Muted = Color.FromArgb("#50637B");
+    internal static readonly Color Ink = Color.FromArgb("#F3F5F7");
+    internal static readonly Color Paper = Color.FromArgb("#101214");
+    internal static Color Accent => Color.FromArgb(Preferences.Default.Get("accentV2", "#75D9FF"));
+    internal static readonly Color Surface = Color.FromArgb("#1B1E22");
+    internal static readonly Color Field = Color.FromArgb("#292E33");
+
+    internal static Grid Row(params View[] children)
+    {
+        var grid = new Grid { ColumnSpacing = 8 };
+        for (int i = 0; i < children.Length; i++)
+        {
+            grid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+            grid.Add(children[i], i, 0);
+        }
+        return grid;
+    }
+
+    internal static Label Highlight(string title, double size = 14)
+    {
+        var label = Text(title, size, true);
+        label.TextColor = Accent;
+        return label;
+    }
+    internal static readonly Color Muted = Color.FromArgb("#ABB4BF");
 
     internal static Label Text(string text, double size = 15, bool strong = false) => new()
     {
@@ -20,9 +40,9 @@ internal static class Ui
     {
         var button = new Button
         {
-            Text = title, CornerRadius = 13, MinimumHeightRequest = 48,
-            BackgroundColor = primary ? Accent : Color.FromArgb("#DDE9F3"),
-            TextColor = primary ? Colors.White : Ink
+            Text = title, CornerRadius = 16, FontSize = 14, FontAttributes = FontAttributes.Bold, MinimumHeightRequest = 48,
+            BackgroundColor = primary ? Accent : Field,
+            TextColor = primary ? Paper : Ink
         };
         button.Clicked += async (_, _) =>
         {
@@ -36,20 +56,20 @@ internal static class Ui
 
     internal static Border Card(View body) => new()
     {
-        Padding = 16, BackgroundColor = Colors.White, StrokeThickness = 0,
-        StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(18) },
+        Padding = 16, BackgroundColor = Surface, StrokeThickness = 0,
+        StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(22) },
         Content = body
     };
 
     internal static Picker Select(string title) => new()
     {
-        Title = title, TitleColor = Muted, TextColor = Ink, BackgroundColor = Colors.White
+        Title = title, TitleColor = Muted, TextColor = Ink, MinimumHeightRequest = 48, BackgroundColor = Field
     };
 
     internal static Entry Input(string hint) => new()
     {
         Placeholder = hint, TextColor = Ink, PlaceholderColor = Muted,
-        BackgroundColor = Colors.White, IsSpellCheckEnabled = false
+        MinimumHeightRequest = 48, BackgroundColor = Field, IsSpellCheckEnabled = false
     };
 
     internal static string Name(Setup s) => string.IsNullOrWhiteSpace(s.Name)

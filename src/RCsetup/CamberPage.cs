@@ -45,7 +45,7 @@ internal sealed class CamberPage : ContentPage
         zero = new Button
         {
             Text = "Wyzeruj na wzorcu", MinimumHeightRequest = 48,
-            BackgroundColor = Ui.Accent, TextColor = Colors.White, CornerRadius = 13
+            BackgroundColor = Ui.Accent, TextColor = Ui.Paper, CornerRadius = 13
         };
         zero.Clicked += (_, _) =>
         {
@@ -103,7 +103,7 @@ internal sealed class CamberPage : ContentPage
         {
             Padding = 20, Spacing = 16,
             Children = {
-                contact, MeasurementGuide.View(true),
+                contact, Ui.Card(MeasurementGuide.View(true)),
                 Ui.Card(new VerticalStackLayout { Spacing = 8, Children = { state, angle, status } }),
                 zero, hold, apply,
                 Ui.Text("1. Wyzeruj na pionowym wzorcu raz na sesję dla każdej powierzchni. Po zmianie etui powtórz zerowanie. Oprzyj krawędź bezpośrednio o bok opony. Dla krótkiej krawędzi skieruj prawy bok telefonu ku górze, dla długiej trzymaj telefon pionowo górą do góry."),
@@ -206,16 +206,16 @@ internal sealed class CamberPage : ContentPage
                 : "Możesz odłożyć telefon. Aby sprawdzić wynik, odsuń telefon, wybierz Powtórz i przyłóż go ponownie.";
             apply.IsEnabled = true;
             apply.BackgroundColor = Ui.Accent;
-            apply.TextColor = Colors.White;
+            apply.TextColor = Ui.Paper;
             return;
         }
         apply.IsEnabled = meter.Camber.HasValue;
         var ready = meter.Camber.HasValue;
         state.Text = ready ? "STABILNY  •  GOTOWY DO ZAPISU"
             : meter.Pending ? "ZEROWANIE" : meter.Calibrated ? "PODGLĄD" : "KĄT SUROWY";
-        state.TextColor = ready ? Ui.Accent : Color.FromArgb("#945000");
-        apply.BackgroundColor = ready ? Ui.Accent : Color.FromArgb("#DDE9F3");
-        apply.TextColor = ready ? Colors.White : Ui.Muted;
+        state.TextColor = ready ? Ui.Accent : Color.FromArgb("#F8BC77");
+        apply.BackgroundColor = ready ? Ui.Accent : Ui.Field;
+        apply.TextColor = ready ? Ui.Paper : Ui.Muted;
         var shown = meter.Camber ?? meter.Display(now);
         angle.Text = shown is double a ? $"{a:F1}°" : "—";
         status.Text = (meter.TimedOut ? $"Nie wyzerowano. {timeoutHint} Ponów próbę."
