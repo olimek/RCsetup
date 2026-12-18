@@ -59,12 +59,20 @@ jobs:
           fi
           signer=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
           "$signer" verify "${packages[0]}"
-          cp "${packages[0]}" artifacts/RCsetup-Signed.apk
+          if [[ "$GITHUB_HEAD_REF" == "preview/workshop-02" || "$GITHUB_REF_NAME" == "preview/workshop-02" ]]; then
+            aapt="$(dirname "$signer")/aapt"
+            "$aapt" dump badging "${packages[0]}" > /tmp/rc-badging
+            grep -F "package: name='com.olimek.rcsetup.workshop' versionCode='2' versionName='0.2.0'" /tmp/rc-badging
+            grep -F "application-label:'RCsetup UI 0.2'" /tmp/rc-badging
+            cp "${packages[0]}" artifacts/RCsetup-UI-0.2.0-Signed.apk
+          else
+            cp "${packages[0]}" artifacts/RCsetup-Signed.apk
+          fi
 
       - name: Upload signed APK
         uses: actions/upload-artifact@v7
         with:
-          path: artifacts/RCsetup-Signed.apk
+          path: artifacts/*-Signed.apk
           archive: false
           if-no-files-found: error
           retention-days: 14
