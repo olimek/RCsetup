@@ -24,6 +24,13 @@
     <ApplicationTitle>RCsetup Caster</ApplicationTitle>
   </PropertyGroup>
 
+  <PropertyGroup Condition="'$(GITHUB_HEAD_REF)' == 'feature/android-compatibility' Or '$(GITHUB_REF_NAME)' == 'feature/android-compatibility' Or '$(CompatibilityPreview)' == 'true'">
+    <ApplicationId>com.olimek.rcsetup.compat</ApplicationId>
+    <ApplicationTitle>RCsetup Kompatybilność</ApplicationTitle>
+    <ApplicationDisplayVersion>0.2.2</ApplicationDisplayVersion>
+    <ApplicationVersion>4</ApplicationVersion>
+  </PropertyGroup>
+
   <PropertyGroup Condition="'$(GITHUB_HEAD_REF)' == 'preview/workshop-02' Or '$(GITHUB_REF_NAME)' == 'preview/workshop-02' Or '$(WorkshopPreview)' == 'true'">
     <ApplicationId>com.olimek.rcsetup.workshop</ApplicationId>
     <ApplicationTitle>RCsetup UI 0.2</ApplicationTitle>

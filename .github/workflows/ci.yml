@@ -71,6 +71,12 @@ jobs:
             grep -F "package: name='com.olimek.rcsetup.caster' versionCode='3' versionName='0.2.1'" /tmp/rc-badging
             grep -F "application-label:'RCsetup Caster'" /tmp/rc-badging
             cp "${packages[0]}" artifacts/RCsetup-Caster-0.2.1-Signed.apk
+          elif [[ "$GITHUB_HEAD_REF" == "feature/android-compatibility" || "$GITHUB_REF_NAME" == "feature/android-compatibility" ]]; then
+            aapt="$(dirname "$signer")/aapt"
+            "$aapt" dump badging "${packages[0]}" > /tmp/rc-badging
+            grep -F "package: name='com.olimek.rcsetup.compat' versionCode='4' versionName='0.2.2'" /tmp/rc-badging
+            grep -F "application-label:'RCsetup Kompatybilność'" /tmp/rc-badging
+            cp "${packages[0]}" artifacts/RCsetup-Compat-0.2.2-Signed.apk
           else
             cp "${packages[0]}" artifacts/RCsetup-Signed.apk
           fi
@@ -82,3 +88,35 @@ jobs:
           archive: false
           if-no-files-found: error
           retention-days: 14
+
+  emulator-smoke:
+    if: github.head_ref == 'feature/android-compatibility' || github.ref_name == 'feature/android-compatibility'
+    needs: build-android
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [21, 23, 28, 35]
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: RCsetup-Compat-0.2.2-Signed.apk
+          path: apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install and start application
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: default
+          disable-animations: true
+          script: |
+            adb install apk/RCsetup-Compat-0.2.2-Signed.apk
+            adb shell monkey -p com.olimek.rcsetup.compat -c android.intent.category.LAUNCHER 1
+            sleep 10
+            adb shell ps | grep com.olimek.rcsetup.compat

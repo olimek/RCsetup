@@ -1,6 +1,6 @@
 using Microsoft.Maui.Dispatching;
 using RCsetup.Logic;
-using Android.Hardware;
+using System.Numerics;
 using System.Globalization;
 
 namespace RCsetup;
@@ -21,14 +21,14 @@ internal sealed class SteeringPage : ContentPage
     readonly CarMeasurementGuide car = new();
     readonly GraphicsView carView;
     readonly Reader reader = new();
-    readonly SensorManager? manager = Android.App.Application.Context
-        .GetSystemService(Android.Content.Context.SensorService) as SensorManager;
+    readonly OrientationSource source;
     readonly List<double> samples = [];
     double? result;
     long started;
 
     public SteeringPage(string title, bool ack, Action<string> accept)
     {
+        source = new OrientationSource(reader.OnQuaternion);
         Title = title;
         this.ack = ack;
         car.Rear = !ack && title.Contains("tył", StringComparison.OrdinalIgnoreCase);
@@ -122,12 +122,14 @@ internal sealed class SteeringPage : ContentPage
                "Pełny skręt w lewo • lewe koło", "Trzymaj skręt w lewo • prawe koło",
                "Pełny skręt w prawo • lewe koło", "Trzymaj skręt w prawo • prawe koło",
                "Na wprost • ponownie lewe koło (kontrola)"]
+            : source.UsingRaw ? ["Przyłóż telefon do lewego koła.", "Przełóż telefon do prawego koła.", "Wróć do lewego koła (kontrola dryfu)."]
             : ["Przyłóż telefon do lewego koła.", "Przełóż telefon do prawego koła."];
         return $"{samples.Count + 1}/{steps.Length}   {steps[samples.Count]}";
     }
 
     void Poll()
     {
+        if (source.Interrupted) { available = false; Reset(); hint.Text = "Utracono dane czujnika. Wróć i otwórz pomiar ponownie."; return; }
         if (armed == 0) return;
         long now = Environment.TickCount64;
         if (now >= armed)
@@ -147,7 +149,7 @@ internal sealed class SteeringPage : ContentPage
         }
         samples.Add(yaw);
         side.IsEnabled = false;
-        if (samples.Count < (ack ? 7 : 2))
+        if (samples.Count < (ack ? 7 : source.UsingRaw ? 3 : 2))
         {
             hint.Text = Step();
             live.Text = ack ? $"Zapisano {samples.Count}" : "Lewe zapisane";
@@ -156,6 +158,10 @@ internal sealed class SteeringPage : ContentPage
         }
         if (!ack)
         {
+            if (source.UsingRaw && Math.Abs(SteeringMath.Line(samples[2], samples[0])) > .5)
+            {
+                Reset(); hint.Text = "Zbyt duży dryf przy powrocie. Powtórz pomiar. " + Step(); return;
+            }
             var toe = SteeringMath.PairToe(samples[0], samples[1]);
             result = toe.Mean;
             live.Text = $"{toe.Mean:+0.0;-0.0;0.0}°";
@@ -199,32 +205,29 @@ internal sealed class SteeringPage : ContentPage
     protected override void OnAppearing()
     {
         base.OnAppearing();
-        var sensor = manager?.GetDefaultSensor(SensorType.GameRotationVector);
-        available = sensor != null && manager!.RegisterListener(reader, sensor, SensorDelay.Ui);
+        available = source.Start();
         Reset();
+        if (available && source.UsingRaw) summary.Text = "Tryb zgodności czujników • wynik wymaga kontroli powtarzalności.";
     }
 
     protected override void OnDisappearing()
     {
         available = false;
         Cancel();
-        manager?.UnregisterListener(reader);
+        source.Stop();
         base.OnDisappearing();
     }
 
-    sealed class Reader : Java.Lang.Object, ISensorEventListener
+    sealed class Reader
     {
         readonly Queue<(long Time, double Angle)> window = new();
         public bool Collect { get; set; }
         public bool ShortEdge { get; set; }
         public void Clear() => window.Clear();
-        public void OnAccuracyChanged(Sensor? sensor, SensorStatus accuracy) { }
-        public void OnSensorChanged(SensorEvent? e)
+        public void OnQuaternion(Quaternion q)
         {
             if (!Collect) return;
-            var v = e?.Values;
-            if (v == null || v.Count < 4) return;
-            double x = v[0], y = v[1], z = v[2], w = v[3];
+            double x = q.X, y = q.Y, z = q.Z, w = q.W;
             double yaw = SteeringMath.Heading(x, y, z, w, ShortEdge);
             long now = Environment.TickCount64;
             if (!double.IsFinite(yaw) || !(1 - 2 * (x*x + y*y) > .99)) { Clear(); return; }
@@ -234,7 +237,7 @@ internal sealed class SteeringPage : ContentPage
 
         public double? Stable(long now)
         {
-            if (window.Count < 5 || now - window.Last().Time > 150 ||
+            if (window.Count < 3 || now - window.Last().Time > 300 ||
                 window.Last().Time - window.Peek().Time < 320) return null;
             var first = window.Peek().Angle;
             var angles = window.Select(s => Math.IEEERemainder(s.Angle - first, 360)).ToArray();

@@ -1,4 +1,3 @@
-using Android.Hardware;
 using Microsoft.Maui.Dispatching;
 using RCsetup.Logic;
 using System.Globalization;
@@ -8,7 +7,7 @@ namespace RCsetup;
 
 internal sealed class CasterPage : ContentPage
 {
-    readonly SensorManager? manager = Android.App.Application.Context.GetSystemService(Android.Content.Context.SensorService) as SensorManager;
+    readonly OrientationSource source;
     readonly Reader reader = new();
     readonly IDispatcherTimer timer;
     readonly Picker wheel = Ui.Select("Mierzone koło");
@@ -30,6 +29,7 @@ internal sealed class CasterPage : ContentPage
     public CasterPage(Action<string> accept)
     {
         this.accept = accept;
+        source = new OrientationSource(reader.OnQuaternion);
         Title = "Caster • pomiar telefonem";
         BackgroundColor = Ui.Paper;
         wheel.ItemsSource = new[] { "Lewe przednie", "Prawe przednie" };
@@ -83,6 +83,7 @@ internal sealed class CasterPage : ContentPage
 
     void Poll()
     {
+        if (source.Interrupted) { timer.Stop(); source.Stop(); available = false; Reset("Utracono dane czujnika. Wróć i otwórz pomiar ponownie."); return; }
         if (stage == 0 || !available) return;
         long now = Environment.TickCount64;
         if (now - started > 90000) { Reset("Przekroczono czas pomiaru. Rozpocznij ponownie."); return; }
@@ -141,29 +142,25 @@ internal sealed class CasterPage : ContentPage
     protected override void OnAppearing()
     {
         base.OnAppearing();
-        var sensor = manager?.GetDefaultSensor(SensorType.GameRotationVector);
-        available = sensor != null && manager!.RegisterListener(reader, sensor, SensorDelay.Game);
+        available = source.Start();
         Reset();
+        if (available && source.UsingRaw) detail.Text = "Tryb zgodności czujników • wynik wymaga kontroli powtarzalności.";
         if (available) timer.Start();
     }
 
     protected override void OnDisappearing()
     {
-        timer.Stop(); available = false; manager?.UnregisterListener(reader); reader.Clear();
+        timer.Stop(); available = false; source.Stop(); reader.Clear();
         base.OnDisappearing();
     }
 
-    sealed class Reader : Java.Lang.Object, ISensorEventListener
+    sealed class Reader
     {
         readonly object gate = new();
         readonly Queue<(long Time, Quaternion Value)> values = new();
         public void Clear() { lock (gate) values.Clear(); }
-        public void OnAccuracyChanged(Sensor? sensor, SensorStatus accuracy) { }
-        public void OnSensorChanged(SensorEvent? e)
+        public void OnQuaternion(Quaternion q)
         {
-            var v = e?.Values;
-            if (v == null || v.Count < 4) return;
-            var q = new Quaternion(v[0], v[1], v[2], v[3]);
             if (!float.IsFinite(q.LengthSquared()) || q.LengthSquared() < .9f) return;
             q = Quaternion.Normalize(q);
             lock (gate)
@@ -175,13 +172,13 @@ internal sealed class CasterPage : ContentPage
         }
         public Quaternion? Latest(long now)
         {
-            lock (gate) return values.Count > 0 && now - values.Last().Time < 250 ? values.Last().Value : null;
+            lock (gate) return values.Count > 0 && now - values.Last().Time < 350 ? values.Last().Value : null;
         }
         public Quaternion? Stable(long now)
         {
             lock (gate)
             {
-                if (values.Count < 5 || now - values.Last().Time > 200 || values.Last().Time - values.Peek().Time < 400) return null;
+                if (values.Count < 3 || now - values.Last().Time > 300 || values.Last().Time - values.Peek().Time < 400) return null;
                 var reference = values.Peek().Value;
                 if (values.Any(v => CasterMath.Difference(reference, v.Value) > .6)) return null;
                 var sum = Vector4.Zero;
