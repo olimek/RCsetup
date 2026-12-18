@@ -1,7 +1,7 @@
 {
   "id": "universal-drift",
   "name": "Uniwersalne RC Drift",
-  "version": 1,
+  "version": 2,
   "fields": [
     {
       "id": "camber_front_deg",
