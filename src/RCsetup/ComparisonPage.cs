@@ -12,7 +12,8 @@ internal sealed class ComparisonPage : ContentPage
         var left = Ui.Select("Konfiguracja A");
         var right = Ui.Select("Konfiguracja B");
         var rows = new VerticalStackLayout { Spacing = 10 };
-        var labels = options.Select((x, i) => $"{i + 1}. {x.Model.Name} · {Ui.Name(x.Record)}").ToList();
+        var changes = new Switch { IsToggled = true, OnColor = Ui.Accent };
+        var labels = options.Select((x, i) => $"{i + 1}. {x.Record.Values.GetValueOrDefault("chassis_model") ?? x.Model.Name} · {Ui.Name(x.Record)}").ToList();
         left.ItemsSource = right.ItemsSource = labels;
         void Render(object? sender, EventArgs args)
         {
@@ -30,8 +31,8 @@ internal sealed class ComparisonPage : ContentPage
             rows.Add(Ui.Text($"Różnice  {shared.Count(r => r.Changed)}", 20, true));
             rows.Add(Ui.Text($"A   {SetupForm.Fdr(a, first.Template)}\nB   {SetupForm.Fdr(b, second.Template)}"));
             if (first != second) rows.Add(Ui.Text($"Wspólne pola  {shared.Count}   ·   — brak wpisu"));
-            else if (shared.Count == 0) rows.Add(Ui.Text("Ustawienia są identyczne."));
-            foreach (var r in shared)
+            else if (!shared.Any(r => r.Changed)) rows.Add(Ui.Text("Ustawienia są identyczne."));
+            foreach (var r in shared.Where(r => !changes.IsToggled || r.Changed))
             {
                 var value = Ui.Text($"{r.Left ?? "—"}  →  {r.Right ?? "—"}", 17, r.Changed);
                 if (r.Changed) value.TextColor = Ui.Accent;
@@ -49,6 +50,7 @@ internal sealed class ComparisonPage : ContentPage
                     $"{r.Field.Labels["pl"]} {r.Field.Unit}   {(group.Key ? r.Left : r.Right) ?? "—"}")))));
             }
         }
+        changes.Toggled += (sender, e) => Render(sender, e);
         left.SelectedIndexChanged += Render;
         right.SelectedIndexChanged += Render;
         left.SelectedIndex = 0;
@@ -57,7 +59,7 @@ internal sealed class ComparisonPage : ContentPage
         {
             Padding = 18, Spacing = 12,
             Children = { Ui.Text("A  ·  Punkt odniesienia", 16, true), left,
-                Ui.Text("B  ·  Porównaj z", 16, true), right, rows }
+                Ui.Text("B  ·  Porównaj z", 16, true), right, Ui.Row(Ui.Text("Tylko różnice", 16, true), changes), rows }
         } };
     }
 }

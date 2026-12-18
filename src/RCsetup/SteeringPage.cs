@@ -47,7 +47,7 @@ internal sealed class SteeringPage : ContentPage
         timer = Dispatcher.CreateTimer();
         timer.Interval = TimeSpan.FromMilliseconds(80);
         timer.Tick += (_, _) => Poll();
-        take = new Button { Text = "Pobierz kąt", BackgroundColor = Ui.Accent, TextColor = Colors.White, MinimumHeightRequest = 50 };
+        take = new Button { Text = "Pobierz kąt", BackgroundColor = Ui.Accent, TextColor = Ui.Paper, MinimumHeightRequest = 50 };
         take.Clicked += (_, _) =>
         {
             if (!available || result.HasValue) return;
@@ -68,10 +68,10 @@ internal sealed class SteeringPage : ContentPage
         Content = new ScrollView { Content = new VerticalStackLayout {
             Padding = 18, Spacing = 14, Children = {
                 Ui.Text("Ekran do góry. Wybraną krawędź oprzyj o bok twardej opony w dwóch punktach na wysokości osi. Nie przesuwaj auta."),
-                MeasurementGuide.View(false), edge, side,
+                Ui.Card(MeasurementGuide.View(false)), edge, side,
                 Ui.Text(ack ? "Zacznij na wprost. Dla każdej pary utrzymuj ten sam skręt. Wybierz wcześniej, którą różnicę wstawić."
                     : "Koła na wprost. Zmierz oba koła tej samej osi. Znak + oznacza zbieżność, − rozbieżność."),
-                live, hint, take, summary, apply,
+                Ui.Card(new VerticalStackLayout { Spacing = 8, Children = { live, hint, summary } }), take, apply,
                 Ui.Action("Od początku", () => { Reset(); return Task.CompletedTask; })
             }
         }};

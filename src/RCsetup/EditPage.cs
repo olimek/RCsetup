@@ -18,7 +18,7 @@ internal sealed class EditPage : ContentPage
     private readonly string[] sections;
     private bool saving;
 
-    public EditPage(SetupRepository repository, Chassis chassis, Setup? setup)
+    public EditPage(SetupRepository repository, Chassis chassis, Setup? setup, string? focus = null)
     {
         this.repository = repository;
         template = chassis.Template;
@@ -28,7 +28,7 @@ internal sealed class EditPage : ContentPage
         name.Text = original.Name;
         Title = chassis.Name;
         BackgroundColor = Ui.Paper;
-        sections = template.Fields.Select(f => f.Section).Distinct().ToArray();
+        sections = template.Fields.Select(f => Group(f.Id, f.Section)).Distinct().ToArray();
         section.ItemsSource = sections.Select(s => s switch
         {
             "General" => "Ogólne", "Drive" => "Napęd", "Front" => "Przód", "Rear" => "Tył",
@@ -39,7 +39,7 @@ internal sealed class EditPage : ContentPage
         var model = new VerticalStackLayout { Spacing = 6, IsVisible = template.Id == "universal-drift" };
         if (model.IsVisible)
         {
-            Title = "Konfiguracja RC Drift";
+            Title = "Setup";
             var picker = Ui.Select("Wybierz podwozie");
             var options = new[] { "Rêve D RDX", "Rêve D MC-III", "Yokomo YD-2", "Yokomo RD2.0",
                 "MST RMX 2.5", "3Racing Sakura D5", "Inne / własne" };
@@ -64,7 +64,7 @@ internal sealed class EditPage : ContentPage
         {
             Padding = 16, Spacing = 12,
             Children = { Ui.Text("Nazwa konfiguracji", 17, true), name, model, fdr,
-                Ui.Text("Sekcja", 17, true), section, Ui.Card(fields) }
+                Ui.Row(Shortcut("Geometria"), Shortcut("Zawieszenie")), section, Ui.Card(fields) }
         };
         var save = Ui.Action("Zapisz konfigurację", Save, true);
         Content = new Grid
@@ -75,10 +75,29 @@ internal sealed class EditPage : ContentPage
         save.Margin = new Thickness(16, 8);
         Grid.SetRow(save, 1);
         section.SelectedIndexChanged += (_, _) => Render();
-        section.SelectedIndex = 0;
+        section.SelectedIndex = Math.Max(0, Array.IndexOf(sections, focus));
         fdr.IsVisible = template.Fields.Any(f => f.Id == "spur_teeth");
         if (fdr.IsVisible) UpdateFdr();
     }
+
+    private Button Shortcut(string label)
+    {
+        var button = Ui.Action(label, () =>
+        {
+            section.SelectedIndex = Array.IndexOf(sections, label);
+            return Task.CompletedTask;
+        });
+        button.IsVisible = sections.Contains(label);
+        return button;
+    }
+
+    private static string Group(string id, string fallback) => id switch
+    {
+        "camber_front_deg" or "camber_rear_deg" or "toe_front_per_wheel_deg" or
+        "toe_rear_per_wheel_deg" or "caster_front_deg" or "ackermann_deg" => "Geometria",
+        "spring_front" or "spring_rear" or "shock_oil_front" or "shock_oil_rear" => "Zawieszenie",
+        _ => fallback
+    };
 
     private void UpdateFdr()
     {
@@ -103,7 +122,24 @@ internal sealed class EditPage : ContentPage
     {
         fields.Clear();
         if (section.SelectedIndex < 0) return;
-        foreach (var f in template.Fields.Where(f => f.Section == sections[section.SelectedIndex]))
+        if (sections[section.SelectedIndex] == "Zawieszenie" && template.Id == "universal-drift")
+        {
+            Entry Axis(string key, string example)
+            {
+                var entry = Ui.Input(example);
+                entry.Text = draft.GetValueOrDefault(key);
+                entry.TextChanged += (_, e) => Change(key, e.NewTextValue);
+                return entry;
+            }
+            fields.Add(Ui.Row(Ui.Highlight("PRZÓD"), Ui.Highlight("TYŁ")));
+            fields.Add(Ui.Text("Sprężyny", 16, true));
+            fields.Add(Ui.Row(Axis("spring_front", "Np. Medium"), Axis("spring_rear", "Np. Soft")));
+            fields.Add(Ui.Text("Olej amortyzatorów", 16, true));
+            fields.Add(Ui.Row(Axis("shock_oil_front", "Np. 300 cSt"), Axis("shock_oil_rear", "Np. 250 cSt")));
+            fields.Add(Ui.Text("Jedna lepkość dla obu amortyzatorów danej osi.", 13));
+            return;
+        }
+        foreach (var f in template.Fields.Where(f => Group(f.Id, f.Section) == sections[section.SelectedIndex]))
         {
             if (f.Id == "chassis_model") continue;
             draft.TryGetValue(f.Id, out var value);
@@ -122,7 +158,7 @@ internal sealed class EditPage : ContentPage
             }
             else if (f.Id == "memo")
             {
-                var memo = new Editor { Text = value, TextColor = Ui.Ink, HeightRequest = 112 };
+                var memo = new Editor { Text = value, BackgroundColor = Ui.Field, TextColor = Ui.Ink, HeightRequest = 112 };
                 memo.TextChanged += (_, e) => Change(f.Id, e.NewTextValue);
                 group.Add(memo);
             }
@@ -174,7 +210,7 @@ internal sealed class EditPage : ContentPage
             if (!draft.TryGetValue(field.Id, out var raw)) continue;
             if (!SetupForm.Normalize(field, raw, out var value))
             {
-                section.SelectedIndex = Array.IndexOf(sections, field.Section);
+                section.SelectedIndex = Array.IndexOf(sections, Group(field.Id, field.Section));
                 var hint = field.Id is "spur_teeth" or "pinion_teeth"
                     ? "Podaj dodatnią, całkowitą liczbę zębów." : "Sprawdź wartość i dopuszczalny zakres.";
                 await DisplayAlertAsync(field.Labels["pl"], hint, "OK");
@@ -189,6 +225,7 @@ internal sealed class EditPage : ContentPage
         try
         {
             await Task.Run(() => repository.Save(result));
+            Preferences.Default.Set("activeSetup", result.Id.ToString());
             await Navigation.PopAsync();
         }
         catch (Exception ex) { await DisplayAlertAsync("Błąd zapisu", ex.Message, "OK"); }
