@@ -179,3 +179,53 @@ public class GarageTests
         }
     }
 }
+
+public class TyreMeasurementTests
+{
+    [Theory]
+    [InlineData(179, -179, 62, 60, true, 63, 59)]
+    [InlineData(-1, 1, -60, -62, false, 63, 59)]
+    [InlineData(0, 0, 50, 55, true, 50, 55)]
+    public void NeutralAndEdgeReversal(double l0, double r0, double l, double r,
+        bool left, double inner, double outer)
+    {
+        var t = SteeringMath.Turn(l0,r0,l,r,left);
+        Assert.Equal(inner, t.Inner);
+        Assert.Equal(outer, t.Outer);
+        Assert.Equal(inner - outer, t.Difference);
+    }
+
+    [Fact]
+    public void ShortEdgeUsesDeviceXAxis()
+    {
+        double q = Math.Sqrt(.5);
+        Assert.Equal(0d, SteeringMath.Heading(0,0,0,1,true), 6);
+        Assert.Equal(90d, SteeringMath.Heading(0,0,q,q,false), 6);
+        Assert.Equal(0d, SteeringMath.Line(180, 0), 6);
+        var gravity = new System.Numerics.Vector3(.99f, .1f, 0);
+        var top = CamberCapture.Project(gravity, ContactFace.Top);
+        Assert.Equal(.99f, top.Y);
+        Assert.Equal(-.1f, top.Z);
+        Assert.Equal(.1f, CamberCapture.Project(gravity, ContactFace.Bottom).Z);
+    }
+}
+
+public class PairToeTests
+{
+    [Theory]
+    [InlineData(-2, 2, 4)]
+    [InlineData(2, -2, -4)]
+    [InlineData(178, -178, 4)]
+    [InlineData(-179, 179, -2)]
+    [InlineData(30, -150, 0)]
+    [InlineData(30, -147, 3)]
+    [InlineData(45, 224, -1)]
+    [InlineData(-1.25, 1, 2.25)]
+    public void SignedToeIsIndependentOfCarHeadingAndPhoneReversal(double left, double right, double expected)
+    {
+        var toe = SteeringMath.PairToe(left, right);
+        Assert.Equal(expected, toe.Total, 8);
+        Assert.Equal(expected / 2, toe.Mean, 8);
+        Assert.Equal(toe, SteeringMath.PairToe(left + 47, right + 47));
+    }
+}

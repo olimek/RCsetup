@@ -6,7 +6,7 @@ namespace RCsetup;
 
 internal sealed class CamberPage : ContentPage
 {
-    static readonly CamberMeter[] Session = [new(), new(), new()];
+    static readonly CamberMeter[] Session = [new(), new(), new(), new(), new()];
     static ContactFace lastFace;
     CamberMeter meter = Session[(int)lastFace];
     readonly CamberCapture capture = new();
@@ -66,7 +66,7 @@ internal sealed class CamberPage : ContentPage
             await Navigation.PopAsync();
         }, true);
         var contact = Ui.Select("Powierzchnia pomiarowa");
-        contact.ItemsSource = new[] { "Tył telefonu", "Lewa krawędź", "Prawa krawędź" };
+        contact.ItemsSource = new[] { "Tył telefonu", "Lewa krawędź", "Prawa krawędź", "Górna krawędź", "Dolna krawędź" };
         contact.SelectedIndex = (int)face;
         contact.SelectedIndexChanged += (_, _) =>
         {
@@ -91,7 +91,7 @@ internal sealed class CamberPage : ContentPage
             }
             else if (armedUntil != 0) armedUntil = 0;
             else if (Fresh() && Volatile.Read(ref motion) == 0 && meter.Camber is double stable)
-                capture.Hold(stable);
+                HoldSample(stable);
             else if (meter.Calibrated) armedUntil = Environment.TickCount64 + 5000;
             nextDisplay = 0;
             return Task.CompletedTask;
@@ -103,10 +103,10 @@ internal sealed class CamberPage : ContentPage
         {
             Padding = 20, Spacing = 16,
             Children = {
-                contact,
+                contact, MeasurementGuide.View(true),
                 Ui.Card(new VerticalStackLayout { Spacing = 8, Children = { state, angle, status } }),
                 zero, hold, apply,
-                Ui.Text("1. Wyzeruj na pionowym wzorcu raz na sesję dla każdej powierzchni. Po zmianie etui powtórz zerowanie. Trzymaj telefon górą do góry."),
+                Ui.Text("1. Wyzeruj na pionowym wzorcu raz na sesję dla każdej powierzchni. Po zmianie etui powtórz zerowanie. Oprzyj krawędź bezpośrednio o bok opony. Dla krótkiej krawędzi skieruj prawy bok telefonu ku górze, dla długiej trzymaj telefon pionowo górą do góry."),
                 Ui.Text("2. Przyłóż tę samą powierzchnię do obręczy, omijając przyciski i aparat. Nie obciążaj zawieszenia."),
                 Ui.Text("Góra koła do środka oznacza kąt ujemny. Zapisz konfigurację w edytorze.", 13)
             }
@@ -155,6 +155,12 @@ internal sealed class CamberPage : ContentPage
 
     bool Fresh() => active && Environment.TickCount64 - last <= 200;
 
+    void HoldSample(double value)
+    {
+        capture.Hold(value);
+        MeasurementGuide.Signal();
+    }
+
     void Render()
     {
         if (!active) return;
@@ -184,7 +190,7 @@ internal sealed class CamberPage : ContentPage
             if (now >= armedUntil) armedUntil = 0;
             else if (meter.Camber is double stable)
             {
-                capture.Hold(stable);
+                HoldSample(stable);
                 armedUntil = 0;
             }
         }
