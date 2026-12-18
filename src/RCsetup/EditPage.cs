@@ -177,6 +177,9 @@ internal sealed class EditPage : ContentPage
                 if (f.Id is "spur_teeth" or "pinion_teeth") input.Keyboard = Keyboard.Numeric;
                 input.TextChanged += (_, e) => Change(f.Id, e.NewTextValue);
                 group.Add(input);
+                if (f.Id == "caster_front_deg")
+                    group.Add(Ui.Action("Zmierz telefonem", () =>
+                        Navigation.PushAsync(new CasterPage(result => input.Text = result))));
                 if (f.Id is "camber_front_deg" or "camber_rear_deg")
                     group.Add(Ui.Action("Zmierz telefonem", () =>
                         Navigation.PushAsync(new CamberPage(f.Labels["pl"], result => input.Text = result))));

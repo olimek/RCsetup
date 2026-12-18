@@ -13,10 +13,15 @@
     <!-- Display -->
     <ApplicationTitle>RCsetup</ApplicationTitle>
     <ApplicationId>com.olimek.rcsetup</ApplicationId>
-    <ApplicationDisplayVersion>0.2.0</ApplicationDisplayVersion>
-    <ApplicationVersion>2</ApplicationVersion>
+    <ApplicationDisplayVersion>0.2.1</ApplicationDisplayVersion>
+    <ApplicationVersion>3</ApplicationVersion>
 
     <SupportedOSPlatformVersion>21.0</SupportedOSPlatformVersion>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(GITHUB_HEAD_REF)' == 'feature/caster-guided' Or '$(GITHUB_REF_NAME)' == 'feature/caster-guided' Or '$(CasterPreview)' == 'true'">
+    <ApplicationId>com.olimek.rcsetup.caster</ApplicationId>
+    <ApplicationTitle>RCsetup Caster</ApplicationTitle>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(GITHUB_HEAD_REF)' == 'preview/workshop-02' Or '$(GITHUB_REF_NAME)' == 'preview/workshop-02' Or '$(WorkshopPreview)' == 'true'">
