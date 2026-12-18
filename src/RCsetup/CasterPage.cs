@@ -1,0 +1,192 @@
+using Android.Hardware;
+using Microsoft.Maui.Dispatching;
+using RCsetup.Logic;
+using System.Globalization;
+using System.Numerics;
+
+namespace RCsetup;
+
+internal sealed class CasterPage : ContentPage
+{
+    readonly SensorManager? manager = Android.App.Application.Context.GetSystemService(Android.Content.Context.SensorService) as SensorManager;
+    readonly Reader reader = new();
+    readonly IDispatcherTimer timer;
+    readonly Picker wheel = Ui.Select("Mierzone koło");
+    readonly Label live = Ui.Text("—", 38, true), hint = Ui.Text(""), detail = Ui.Text("");
+    readonly Button start, apply;
+    readonly CarMeasurementGuide car = new() { Vertical = true };
+    readonly GraphicsView carView;
+    readonly Action<string> accept;
+    Quaternion zero, first, second;
+    int stage;
+    double firstAngle;
+    double? result;
+    long started;
+    bool available;
+
+    public CasterPage(Action<string> accept)
+    {
+        this.accept = accept;
+        Title = "Caster • pomiar telefonem";
+        BackgroundColor = Ui.Paper;
+        wheel.ItemsSource = new[] { "Lewe przednie", "Prawe przednie" };
+        wheel.SelectedIndex = 0;
+        carView = new GraphicsView { Drawable = car, HeightRequest = 260 };
+        wheel.SelectedIndexChanged += (_, _) => { car.Left = wheel.SelectedIndex == 0; carView.Invalidate(); };
+        timer = Dispatcher.CreateTimer();
+        timer.Interval = TimeSpan.FromMilliseconds(100);
+        timer.Tick += (_, _) => Poll();
+        start = Ui.Action("Rozpocznij pomiar", () => { Begin(); return Task.CompletedTask; }, true);
+        apply = Ui.Action("Wstaw wynik", async () =>
+        {
+            if (result is not double value) return;
+            accept(value.ToString("0.0", CultureInfo.InvariantCulture));
+            await Navigation.PopAsync();
+        }, true);
+        apply.IsVisible = false;
+        Content = new ScrollView { Content = new VerticalStackLayout { Padding = 18, Spacing = 14, Children = {
+            wheel, Ui.Card(carView),
+            Ui.Text("Auto na równej powierzchni, koła na wprost. Przyłóż TYŁ telefonu płasko do zewnętrznego boku wybranego koła, ekranem na zewnątrz, górą telefonu do góry. Nie naciskaj zawieszenia."),
+            Ui.Text("Przez cały pomiar nie odrywaj ani nie obracaj telefonu względem koła. Telefon musi przylegać płasko, bez podparcia o aparat lub przyciski."),
+            Ui.Card(new VerticalStackLayout { Spacing = 8, Children = { live, hint, detail } }), start, apply,
+            Ui.Text("Wynik orientacyjny. Ugięcie zawieszenia, poślizg telefonu i dryf czujnika wpływają na pomiar. Powtórz pomiar i porównaj z geometrią podwozia.", 13)
+        } } };
+        Reset();
+    }
+
+    void Reset(string? message = null)
+    {
+        stage = 0; result = null; firstAngle = 0;
+        wheel.IsEnabled = true; apply.IsVisible = false;
+        start.Text = "Rozpocznij pomiar"; start.IsEnabled = available;
+        car.Completed = false; car.Turn = 0; carView.Invalidate();
+        live.Text = "—"; detail.Text = "";
+        hint.Text = message ?? (available ? "Ustaw koła na wprost i rozpocznij." : "Brak czujnika orientacji. Wpisz wartość ręcznie.");
+        reader.Clear();
+    }
+
+    void Begin()
+    {
+        if (stage != 0) { Reset("Pomiar anulowany."); return; }
+        if (!available) return;
+        wheel.IsEnabled = false; apply.IsVisible = false;
+        stage = 1; started = Environment.TickCount64;
+        reader.Clear();
+        start.Text = "Anuluj pomiar";
+        hint.Text = "Koła na wprost. Przytrzymaj telefon nieruchomo.";
+    }
+
+    void Poll()
+    {
+        if (stage == 0 || !available) return;
+        long now = Environment.TickCount64;
+        if (now - started > 90000) { Reset("Przekroczono czas pomiaru. Rozpocznij ponownie."); return; }
+        var current = reader.Latest(now);
+        if (current is not Quaternion q) { live.Text = "—"; hint.Text = "Brak aktualnych danych czujnika."; return; }
+        if (stage == 1)
+        {
+            // Phone's Y axis points up, and screen/back is nearly vertical.
+            var up = Vector3.Transform(Vector3.UnitY, q);
+            var normal = Vector3.Transform(Vector3.UnitZ, q);
+            if (up.Z < .90f || Math.Abs(normal.Z) > .35f)
+            { hint.Text = "Ustaw telefon pionowo, górą do góry, tyłem do opony."; return; }
+            if (reader.Stable(now) is not Quaternion reference) return;
+            zero = reference; stage = 2; reader.Clear();
+            MeasurementGuide.Signal();
+            hint.Text = "Skręć powoli koło w dowolną stronę do około 20°.";
+            return;
+        }
+        double angle = CasterMath.Sweep(zero, q);
+        if (!double.IsFinite(angle)) { hint.Text = "Ustaw telefon pionowo i powtórz pomiar."; return; }
+        live.Text = $"{angle:+0.0;-0.0;0.0}°";
+        if (stage == 2)
+        {
+            hint.Text = "Skręć w dowolną stronę do około 20° i zatrzymaj.";
+            if (Math.Abs(angle) < 19 || Math.Abs(angle) > 22 || reader.Stable(now) is not Quaternion capture) return;
+            first = capture; firstAngle = CasterMath.Sweep(zero, first); stage = 3; reader.Clear();
+            carView.Invalidate();
+            MeasurementGuide.Signal();
+            hint.Text = "Teraz skręć w przeciwną stronę do około 20°.";
+            return;
+        }
+        if (stage == 3)
+        {
+            hint.Text = $"Skręć w przeciwną stronę do {(-firstAngle):+0.0;-0.0}° i zatrzymaj.";
+            if (Math.Abs(angle + firstAngle) > 2 || reader.Stable(now) is not Quaternion capture) return;
+            second = capture; stage = 4; reader.Clear();
+            carView.Invalidate();
+            MeasurementGuide.Signal();
+            hint.Text = "Wróć z telefonem do pozycji początkowej.";
+            return;
+        }
+        hint.Text = "Wróć z telefonem do pozycji początkowej i zatrzymaj.";
+        if (Math.Abs(angle) > 2 || reader.Stable(now) is not Quaternion returned) return;
+        double drift = CasterMath.Difference(zero, returned);
+        if (drift > 2) { Reset($"Powrót różni się o {drift:F1}°. Powtórz pomiar bez przesuwania telefonu."); return; }
+        result = CasterMath.Calculate(zero, first, second, wheel.SelectedIndex == 0);
+        if (result is not double value) { Reset("Nieprawidłowy zakres lub kierunek skrętu. Powtórz pomiar."); return; }
+        stage = 0; car.Completed = true; car.Turn = 0; carView.Invalidate();
+        live.Text = $"{value:+0.0;-0.0;0.0}°";
+        hint.Text = "Szacowany caster. Dodatni: górny punkt osi skierowany ku tyłowi auta.";
+        detail.Text = $"Skręt {firstAngle:F1}° / {CasterMath.Sweep(zero, second):F1}° • różnica powrotu {drift:F1}°";
+        wheel.IsEnabled = false; start.Text = "Powtórz pomiar"; apply.IsVisible = true;
+        MeasurementGuide.Signal();
+    }
+
+    protected override void OnAppearing()
+    {
+        base.OnAppearing();
+        var sensor = manager?.GetDefaultSensor(SensorType.GameRotationVector);
+        available = sensor != null && manager!.RegisterListener(reader, sensor, SensorDelay.Game);
+        Reset();
+        if (available) timer.Start();
+    }
+
+    protected override void OnDisappearing()
+    {
+        timer.Stop(); available = false; manager?.UnregisterListener(reader); reader.Clear();
+        base.OnDisappearing();
+    }
+
+    sealed class Reader : Java.Lang.Object, ISensorEventListener
+    {
+        readonly object gate = new();
+        readonly Queue<(long Time, Quaternion Value)> values = new();
+        public void Clear() { lock (gate) values.Clear(); }
+        public void OnAccuracyChanged(Sensor? sensor, SensorStatus accuracy) { }
+        public void OnSensorChanged(SensorEvent? e)
+        {
+            var v = e?.Values;
+            if (v == null || v.Count < 4) return;
+            var q = new Quaternion(v[0], v[1], v[2], v[3]);
+            if (!float.IsFinite(q.LengthSquared()) || q.LengthSquared() < .9f) return;
+            q = Quaternion.Normalize(q);
+            lock (gate)
+            {
+                long now = Environment.TickCount64;
+                values.Enqueue((now, q));
+                while (values.Count > 0 && (now - values.Peek().Time > 650 || values.Count > 100)) values.Dequeue();
+            }
+        }
+        public Quaternion? Latest(long now)
+        {
+            lock (gate) return values.Count > 0 && now - values.Last().Time < 250 ? values.Last().Value : null;
+        }
+        public Quaternion? Stable(long now)
+        {
+            lock (gate)
+            {
+                if (values.Count < 5 || now - values.Last().Time > 200 || values.Last().Time - values.Peek().Time < 400) return null;
+                var reference = values.Peek().Value;
+                if (values.Any(v => CasterMath.Difference(reference, v.Value) > .6)) return null;
+                var sum = Vector4.Zero;
+                foreach (var (_, q) in values)
+                {
+                    var v = new Vector4(q.X, q.Y, q.Z, q.W);
+                    sum += Quaternion.Dot(reference, q) < 0 ? -v : v;
+                }
+                return Quaternion.Normalize(new Quaternion(sum.X, sum.Y, sum.Z, sum.W));
+            }
+        }
+    }
+}
