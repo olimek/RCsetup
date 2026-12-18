@@ -18,6 +18,8 @@ internal sealed class SteeringPage : ContentPage
     long armed;
     static int lastEdge;
     readonly bool ack;
+    readonly CarMeasurementGuide car = new();
+    readonly GraphicsView carView;
     readonly Reader reader = new();
     readonly SensorManager? manager = Android.App.Application.Context
         .GetSystemService(Android.Content.Context.SensorService) as SensorManager;
@@ -29,6 +31,8 @@ internal sealed class SteeringPage : ContentPage
     {
         Title = title;
         this.ack = ack;
+        car.Rear = !ack && title.Contains("tył", StringComparison.OrdinalIgnoreCase);
+        carView = new GraphicsView { Drawable = car, HeightRequest = 300 };
         BackgroundColor = Ui.Paper;
         side.IsVisible = ack;
         side.ItemsSource = new[] { "Wstaw Δ w lewo", "Wstaw Δ w prawo" };
@@ -68,7 +72,7 @@ internal sealed class SteeringPage : ContentPage
         Content = new ScrollView { Content = new VerticalStackLayout {
             Padding = 18, Spacing = 14, Children = {
                 Ui.Text("Ekran do góry. Wybraną krawędź oprzyj o bok twardej opony w dwóch punktach na wysokości osi. Nie przesuwaj auta."),
-                Ui.Card(MeasurementGuide.View(false)), edge, side,
+                Ui.Card(carView), Ui.Card(MeasurementGuide.View(false)), edge, side,
                 Ui.Text(ack ? "Zacznij na wprost. Dla każdej pary utrzymuj ten sam skręt. Wybierz wcześniej, którą różnicę wstawić."
                     : "Koła na wprost. Zmierz oba koła tej samej osi. Znak + oznacza zbieżność, − rozbieżność."),
                 Ui.Card(new VerticalStackLayout { Spacing = 8, Children = { live, hint, summary } }), take, apply,
@@ -97,12 +101,22 @@ internal sealed class SteeringPage : ContentPage
         side.IsEnabled = edge.IsEnabled = true;
         apply.IsEnabled = false;
         summary.Text = "";
+        UpdateCar();
         hint.Text = available ? Step() : "Brak czujnika orientacji. Wpisz wynik ręcznie.";
         live.Text = "—";
     }
 
+    void UpdateCar()
+    {
+        car.Completed = result.HasValue;
+        car.Left = samples.Count % 2 == 0;
+        car.Turn = !ack || samples.Count < 2 || samples.Count >= 6 ? 0 : samples.Count < 4 ? -1 : 1;
+        carView.Invalidate();
+    }
+
     string Step()
     {
+        UpdateCar();
         string[] steps = ack
             ? ["Na wprost • lewe koło", "Na wprost • prawe koło",
                "Pełny skręt w lewo • lewe koło", "Trzymaj skręt w lewo • prawe koło",
@@ -174,6 +188,7 @@ internal sealed class SteeringPage : ContentPage
 
     void Complete()
     {
+        UpdateCar();
         take.IsVisible = false;
         edge.IsEnabled = false;
         apply.IsVisible = true;
