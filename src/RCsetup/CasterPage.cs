@@ -12,6 +12,9 @@ internal sealed class CasterPage : ContentPage
     readonly Reader reader = new();
     readonly IDispatcherTimer timer;
     readonly Picker wheel = Ui.Select("Mierzone koło");
+    readonly Picker contact = Ui.Select("Powierzchnia przy oponie");
+    Vector3 Normal => contact.SelectedIndex switch { 1 => Vector3.UnitX, 2 => -Vector3.UnitX, 3 => -Vector3.UnitY, 4 => Vector3.UnitY, _ => Vector3.UnitZ };
+    Vector3 Up => contact.SelectedIndex >= 3 ? Vector3.UnitX : Vector3.UnitY;
     readonly Label live = Ui.Text("—", 38, true), hint = Ui.Text(""), detail = Ui.Text("");
     readonly Button start, apply;
     readonly CarMeasurementGuide car = new() { Vertical = true };
@@ -31,6 +34,8 @@ internal sealed class CasterPage : ContentPage
         BackgroundColor = Ui.Paper;
         wheel.ItemsSource = new[] { "Lewe przednie", "Prawe przednie" };
         wheel.SelectedIndex = 0;
+        contact.ItemsSource = new[] { "Tył telefonu", "Lewa krawędź", "Prawa krawędź", "Górna krawędź", "Dolna krawędź" };
+        contact.SelectedIndex = 0;
         carView = new GraphicsView { Drawable = car, HeightRequest = 260 };
         wheel.SelectedIndexChanged += (_, _) => { car.Left = wheel.SelectedIndex == 0; carView.Invalidate(); };
         timer = Dispatcher.CreateTimer();
@@ -45,8 +50,8 @@ internal sealed class CasterPage : ContentPage
         }, true);
         apply.IsVisible = false;
         Content = new ScrollView { Content = new VerticalStackLayout { Padding = 18, Spacing = 14, Children = {
-            wheel, Ui.Card(carView),
-            Ui.Text("Auto na równej powierzchni, koła na wprost. Przyłóż TYŁ telefonu płasko do zewnętrznego boku wybranego koła, ekranem na zewnątrz, górą telefonu do góry. Nie naciskaj zawieszenia."),
+            wheel, Ui.Card(carView), contact,
+            Ui.Text("Auto na równej powierzchni, koła na wprost. Przyłóż wybraną powierzchnię telefonu płasko do zewnętrznego boku wybranego koła. Dla górnej lub dolnej krawędzi skieruj prawy bok telefonu do góry; w pozostałych przypadkach skieruj do góry górę telefonu. Nie naciskaj zawieszenia."),
             Ui.Text("Przez cały pomiar nie odrywaj ani nie obracaj telefonu względem koła. Telefon musi przylegać płasko, bez podparcia o aparat lub przyciski."),
             Ui.Card(new VerticalStackLayout { Spacing = 8, Children = { live, hint, detail } }), start, apply,
             Ui.Text("Wynik orientacyjny. Ugięcie zawieszenia, poślizg telefonu i dryf czujnika wpływają na pomiar. Powtórz pomiar i porównaj z geometrią podwozia.", 13)
@@ -57,7 +62,7 @@ internal sealed class CasterPage : ContentPage
     void Reset(string? message = null)
     {
         stage = 0; result = null; firstAngle = 0;
-        wheel.IsEnabled = true; apply.IsVisible = false;
+        wheel.IsEnabled = contact.IsEnabled = true; apply.IsVisible = false;
         start.Text = "Rozpocznij pomiar"; start.IsEnabled = available;
         car.Completed = false; car.Turn = 0; carView.Invalidate();
         live.Text = "—"; detail.Text = "";
@@ -69,7 +74,7 @@ internal sealed class CasterPage : ContentPage
     {
         if (stage != 0) { Reset("Pomiar anulowany."); return; }
         if (!available) return;
-        wheel.IsEnabled = false; apply.IsVisible = false;
+        wheel.IsEnabled = contact.IsEnabled = false; apply.IsVisible = false;
         stage = 1; started = Environment.TickCount64;
         reader.Clear();
         start.Text = "Anuluj pomiar";
@@ -86,24 +91,24 @@ internal sealed class CasterPage : ContentPage
         if (stage == 1)
         {
             // Phone's Y axis points up, and screen/back is nearly vertical.
-            var up = Vector3.Transform(Vector3.UnitY, q);
-            var normal = Vector3.Transform(Vector3.UnitZ, q);
+            var up = Vector3.Transform(Up, q);
+            var normal = Vector3.Transform(Normal, q);
             if (up.Z < .90f || Math.Abs(normal.Z) > .35f)
-            { hint.Text = "Ustaw telefon pionowo, górą do góry, tyłem do opony."; return; }
+            { hint.Text = "Ustaw wybraną powierzchnię pionowo przy oponie."; return; }
             if (reader.Stable(now) is not Quaternion reference) return;
             zero = reference; stage = 2; reader.Clear();
             MeasurementGuide.Signal();
             hint.Text = "Skręć powoli koło w dowolną stronę do około 20°.";
             return;
         }
-        double angle = CasterMath.Sweep(zero, q);
+        double angle = CasterMath.Sweep(zero, q, Normal);
         if (!double.IsFinite(angle)) { hint.Text = "Ustaw telefon pionowo i powtórz pomiar."; return; }
         live.Text = $"{angle:+0.0;-0.0;0.0}°";
         if (stage == 2)
         {
             hint.Text = "Skręć w dowolną stronę do około 20° i zatrzymaj.";
             if (Math.Abs(angle) < 19 || Math.Abs(angle) > 22 || reader.Stable(now) is not Quaternion capture) return;
-            first = capture; firstAngle = CasterMath.Sweep(zero, first); stage = 3; reader.Clear();
+            first = capture; firstAngle = CasterMath.Sweep(zero, first, Normal); stage = 3; reader.Clear();
             carView.Invalidate();
             MeasurementGuide.Signal();
             hint.Text = "Teraz skręć w przeciwną stronę do około 20°.";
@@ -123,13 +128,13 @@ internal sealed class CasterPage : ContentPage
         if (Math.Abs(angle) > 2 || reader.Stable(now) is not Quaternion returned) return;
         double drift = CasterMath.Difference(zero, returned);
         if (drift > 2) { Reset($"Powrót różni się o {drift:F1}°. Powtórz pomiar bez przesuwania telefonu."); return; }
-        result = CasterMath.Calculate(zero, first, second, wheel.SelectedIndex == 0);
+        result = CasterMath.Calculate(zero, first, second, wheel.SelectedIndex == 0, Normal);
         if (result is not double value) { Reset("Nieprawidłowy zakres lub kierunek skrętu. Powtórz pomiar."); return; }
         stage = 0; car.Completed = true; car.Turn = 0; carView.Invalidate();
         live.Text = $"{value:+0.0;-0.0;0.0}°";
         hint.Text = "Szacowany caster. Dodatni: górny punkt osi skierowany ku tyłowi auta.";
-        detail.Text = $"Skręt {firstAngle:F1}° / {CasterMath.Sweep(zero, second):F1}° • różnica powrotu {drift:F1}°";
-        wheel.IsEnabled = false; start.Text = "Powtórz pomiar"; apply.IsVisible = true;
+        detail.Text = $"Skręt {firstAngle:F1}° / {CasterMath.Sweep(zero, second, Normal):F1}° • różnica powrotu {drift:F1}°";
+        wheel.IsEnabled = contact.IsEnabled = false; start.Text = "Powtórz pomiar"; apply.IsVisible = true;
         MeasurementGuide.Signal();
     }
 

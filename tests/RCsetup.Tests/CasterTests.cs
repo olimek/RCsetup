@@ -27,6 +27,21 @@ public class CasterTests
         Assert.InRange(result.Value, caster - .05, caster + .05);
     }
 
+    [Theory]
+    [InlineData(1, 0)]
+    [InlineData(-1, 0)]
+    [InlineData(0, 1)]
+    [InlineData(0, -1)]
+    public void RecoversCasterForEachEdge(int x, int y)
+    {
+        var normal = new Vector3(x, y, 0);
+        var forward = Vector3.Cross(normal, Vector3.UnitZ);
+        var axis = Vector3.UnitZ - forward * (float)Math.Tan(12 * Math.PI / 180);
+        var result = CasterMath.Calculate(Quaternion.Identity, Turn(axis, -20), Turn(axis, 20), true, normal);
+        Assert.NotNull(result);
+        Assert.InRange(result.Value, 11.95, 12.05);
+    }
+
     [Fact]
     public void RejectsSameSideAndInsufficientSweep()
     {
