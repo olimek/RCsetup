@@ -38,6 +38,7 @@ public sealed partial class MainPage
             inbox.Insert(0,setup);
             feed = 1;
             Show(3);
+            await Details(setup);
         }
         catch (Exception e)
         {
