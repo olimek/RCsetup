@@ -65,6 +65,12 @@ jobs:
             grep -F "package: name='com.olimek.rcsetup.workshop' versionCode='2' versionName='0.2.0'" /tmp/rc-badging
             grep -F "application-label:'RCsetup UI 0.2'" /tmp/rc-badging
             cp "${packages[0]}" artifacts/RCsetup-UI-0.2.0-Signed.apk
+          elif [[ "$GITHUB_HEAD_REF" == "feature/caster-guided" || "$GITHUB_REF_NAME" == "feature/caster-guided" ]]; then
+            aapt="$(dirname "$signer")/aapt"
+            "$aapt" dump badging "${packages[0]}" > /tmp/rc-badging
+            grep -F "package: name='com.olimek.rcsetup.caster' versionCode='3' versionName='0.2.1'" /tmp/rc-badging
+            grep -F "application-label:'RCsetup Caster'" /tmp/rc-badging
+            cp "${packages[0]}" artifacts/RCsetup-Caster-0.2.1-Signed.apk
           else
             cp "${packages[0]}" artifacts/RCsetup-Signed.apk
           fi
