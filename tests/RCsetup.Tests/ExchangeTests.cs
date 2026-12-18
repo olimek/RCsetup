@@ -19,6 +19,39 @@ public class ExchangeTests
         foreach (var entry in a.Values) Assert.Equal(entry.Value,b.Values[entry.Key]);
     }
 
+    [Fact]
+    public void TransferPreservesUnicodeZerosAndOptionalFields()
+    {
+        var template = Chassis.Load("test", "universal.json").Template;
+        var values = new Dictionary<string, string>
+        {
+            ["chassis_model"] = "Yokomo YD-2",
+            ["camber_front_deg"] = "0",
+            ["toe_front_per_wheel_deg"] = "-1.5",
+            ["spring_front"] = "Miękka",
+            ["shock_oil_front"] = "300 cSt",
+            ["track_surface"] = "Beton"
+        };
+        var original = new Setup(Guid.NewGuid(), template.Id, template.Version, values,
+            DateTimeOffset.UtcNow, "Łuki • test");
+        var copy = SetupExchange.Read(SetupExchange.Write(original), [template]);
+        Assert.Equal(original.TemplateId, copy.TemplateId);
+        Assert.Equal(original.TemplateVersion, copy.TemplateVersion);
+        Assert.Equal(original.Name, copy.Name);
+        Assert.Equal(values.Count, copy.Values.Count);
+        foreach (var pair in values) Assert.Equal(pair.Value, copy.Values[pair.Key]);
+        Assert.False(copy.Values.ContainsKey("shock_oil_rear"));
+    }
+
+    [Fact]
+    public void RejectsUnsupportedTemplateVersion()
+    {
+        var template = Chassis.Load("test", "universal.json").Template;
+        var original = new Setup(Guid.NewGuid(), template.Id, template.Version + 1,
+            new Dictionary<string, string>(), DateTimeOffset.UtcNow, "Nowszy");
+        Assert.Throws<InvalidDataException>(() => SetupExchange.Read(SetupExchange.Write(original), [template]));
+    }
+
     [Theory]
     [InlineData("unknown", "1")]
     [InlineData("pinion_teeth","-3")]
