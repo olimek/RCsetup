@@ -47,7 +47,8 @@ internal sealed class EditPage : ContentPage
             var picker = Ui.Select(AppSettings.T("Wybierz podwozie", "Choose chassis"));
             var options = new[] { "Rêve D RDX", "Rêve D MC-III", "Yokomo YD-2", "Yokomo RD2.0",
                 "MST RMX 2.5", "3Racing Sakura D5", "Inne / własne" };
-            picker.ItemsSource = options;
+            var labels = options.Select((o, i) => i == options.Length - 1 ? AppSettings.T("Inne / własne", "Other / custom") : o).ToArray();
+            picker.ItemsSource = labels;
             var custom = Ui.Input(AppSettings.T("Producent i model", "Manufacturer and model"));
             var current = draft.GetValueOrDefault("chassis_model");
             var index = Array.IndexOf(options, current);

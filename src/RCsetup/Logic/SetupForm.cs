@@ -32,6 +32,6 @@ public static class SetupForm
         var (ratio, confirmed) = FdrCalculator.EffectiveInternalRatio(setup, template);
         var result = FdrCalculator.Calculate(Teeth("spur_teeth"), Teeth("pinion_teeth"), ratio);
         if (result is null) return "FDR  —";
-        return $"FDR  {result:0.###}" + (confirmed ? "" : $"  ·  przyjęto {ratio} (niepotwierdzone)");
+        return $"FDR  {result:0.###}" + (confirmed ? "" : Messages.T($"  ·  przyjęto {ratio} (niepotwierdzone)", $"  ·  assumed {ratio} (unconfirmed)"));
     }
 }

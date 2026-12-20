@@ -23,7 +23,7 @@ public static partial class TemplateJson
         }
         catch (JsonException ex)
         {
-            return (null, new[] { $"Błąd składni JSON: {ex.Message}" });
+            return (null, new[] { Messages.T($"Błąd składni JSON: {ex.Message}", $"JSON syntax error: {ex.Message}") });
         }
 
         if (parsed is null)

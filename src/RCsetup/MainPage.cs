@@ -133,7 +133,7 @@ public sealed partial class MainPage : ContentPage
     Task Edit(Setup? s = null, string? focus = null) =>
         Navigation.PushAsync(new EditPage(repository, s == null ? Universal : Model(s), s, focus));
     static Setup Copy(Setup s) => s with { Id = Guid.NewGuid(), CreatedAt = DateTimeOffset.UtcNow, Name = Ui.Name(s) + " · kopia" };
-    Button NewSetup() => Ui.Action("+  Nowy setup", () => Edit(), true);
+    Button NewSetup() => Ui.Action("+  " + AppSettings.T("Nowy setup", "New setup"), () => Edit(), true);
 
     void Home()
     {

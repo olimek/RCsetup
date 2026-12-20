@@ -9,6 +9,7 @@ public static class MauiProgram
     {
         var builder = MauiApp.CreateBuilder();
         builder.UseMauiApp<App>();
+        RCsetup.Domain.Messages.IsEnglish = () => AppSettings.English;
         builder.Services.AddSingleton<Data.SetupRepository>(_ =>
             new Data.SetupRepository(Path.Combine(FileSystem.AppDataDirectory, "rcsetup.db")));
         return builder.Build();

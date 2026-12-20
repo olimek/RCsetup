@@ -13,9 +13,9 @@ public sealed record Chassis(string Name, ChassisTemplate Template)
             .OrderByDescending(c => c.Template.Id == "universal-drift")
             .ThenBy(c => c.Name, StringComparer.Ordinal)
             .ToArray();
-        if (models.Length == 0) throw new InvalidDataException("Brak szablonów podwozi.");
+        if (models.Length == 0) throw new InvalidDataException(Messages.T("Brak szablonów podwozi.", "No chassis templates."));
         var duplicate = models.GroupBy(c => c.Template.Id).FirstOrDefault(g => g.Count() > 1);
-        if (duplicate != null) throw new InvalidDataException($"Powtórzone ID podwozia {duplicate.Key}");
+        if (duplicate != null) throw new InvalidDataException(Messages.T($"Powtórzone ID podwozia {duplicate.Key}", $"Duplicate chassis ID {duplicate.Key}"));
         return models;
     }
 
@@ -26,7 +26,7 @@ public sealed record Chassis(string Name, ChassisTemplate Template)
         using var reader = new StreamReader(stream);
         var (template, errors) = TemplateJson.Load(reader.ReadToEnd());
         if (template is null) throw new InvalidDataException(file + "\n" + string.Join("\n", errors));
-        if (template.Fields.Count == 0) throw new InvalidDataException($"Brak pól w {file}");
+        if (template.Fields.Count == 0) throw new InvalidDataException(Messages.T($"Brak pól w {file}", $"No fields in {file}"));
         return new(string.IsNullOrWhiteSpace(name) ? template.Name ?? template.Id : name, template);
     }
 }

@@ -15,7 +15,7 @@ public static class TemplateValidator
         if (string.IsNullOrWhiteSpace(template.Id))
             errors.Add("Szablon: puste ID.");
         if (template.Version < 1)
-            errors.Add($"Szablon '{template.Id}': wersja musi być >= 1.");
+            errors.Add(Messages.T($"Szablon '{template.Id}': wersja musi być >= 1.", $"Template '{template.Id}': version must be >= 1."));
 
         var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (var f in template.Fields)
@@ -28,14 +28,14 @@ public static class TemplateValidator
             foreach (var lang in RequiredLanguages)
             {
                 if (!f.Labels.TryGetValue(lang, out var label) || string.IsNullOrWhiteSpace(label))
-                    errors.Add($"Pole '{f.Id}': brak etykiety '{lang}'.");
+                    errors.Add(Messages.T($"Pole '{f.Id}': brak etykiety '{lang}'.", $"Field '{f.Id}': missing label '{lang}'."));
             }
 
             if (f.Min is double min && f.Max is double max && min > max)
-                errors.Add($"Pole '{f.Id}': min ({min}) > max ({max}).");
+                errors.Add(Messages.T($"Pole '{f.Id}': min ({min}) > max ({max}).", $"Field '{f.Id}': min ({min}) > max ({max})."));
 
             if (f.Type == FieldType.Choice && (f.Choices is null || f.Choices.Count == 0))
-                errors.Add($"Pole '{f.Id}': typ Choice wymaga listy wyborów.");
+                errors.Add(Messages.T($"Pole '{f.Id}': typ Choice wymaga listy wyborów.", $"Field '{f.Id}': Choice type needs a list of choices."));
         }
 
         return errors;

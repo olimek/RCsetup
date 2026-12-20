@@ -20,7 +20,7 @@ public static class SetupExchange
         var packet = new JsonObject { ["format"] = Format };
         Fill(packet, setup);
         var text = packet.ToJsonString();
-        if (Encoding.UTF8.GetByteCount(text) > Limit) throw new InvalidDataException("Plik przekracza 256 KiB.");
+        if (Encoding.UTF8.GetByteCount(text) > Limit) throw new InvalidDataException(Messages.T("Plik przekracza 256 KiB.", "File exceeds 256 KiB."));
         return text;
     }
 
@@ -40,34 +40,34 @@ public static class SetupExchange
         }
         var root = new JsonObject { ["format"] = BackupFormat, ["setups"] = list };
         var text = root.ToJsonString();
-        if (Encoding.UTF8.GetByteCount(text) > BackupLimit) throw new InvalidDataException("Kopia przekracza 4 MiB.");
+        if (Encoding.UTF8.GetByteCount(text) > BackupLimit) throw new InvalidDataException(Messages.T("Kopia przekracza 4 MiB.", "Backup exceeds 4 MiB."));
         return text;
     }
 
     public static Setup Read(string text, IEnumerable<ChassisTemplate> templates)
     {
-        if (Encoding.UTF8.GetByteCount(text) > Limit) throw new InvalidDataException("Za duży plik.");
+        if (Encoding.UTF8.GetByteCount(text) > Limit) throw new InvalidDataException(Messages.T("Za duży plik.", "File too large."));
         using var doc = JsonDocument.Parse(text, new JsonDocumentOptions { MaxDepth = 4 });
         var root = doc.RootElement;
-        if (root.GetProperty("format").GetString() != Format) throw new InvalidDataException("Nieznany format.");
+        if (root.GetProperty("format").GetString() != Format) throw new InvalidDataException(Messages.T("Nieznany format.", "Unknown format."));
         return FromElement(root, templates, Guid.NewGuid(), DateTimeOffset.UtcNow);
     }
 
     /// <summary>Odczyt kopii zapasowej. Identyfikatory i daty zapisane w pliku są zachowane.</summary>
     public static IReadOnlyList<Setup> ReadBackup(string text, IEnumerable<ChassisTemplate> templates)
     {
-        if (Encoding.UTF8.GetByteCount(text) > BackupLimit) throw new InvalidDataException("Za duży plik kopii.");
+        if (Encoding.UTF8.GetByteCount(text) > BackupLimit) throw new InvalidDataException(Messages.T("Za duży plik kopii.", "Backup file too large."));
         using var doc = JsonDocument.Parse(text, new JsonDocumentOptions { MaxDepth = 5 });
         var root = doc.RootElement;
-        if (root.GetProperty("format").GetString() != BackupFormat) throw new InvalidDataException("Nieznany format kopii.");
+        if (root.GetProperty("format").GetString() != BackupFormat) throw new InvalidDataException(Messages.T("Nieznany format kopii.", "Unknown backup format."));
         var result = new List<Setup>();
         foreach (var packet in root.GetProperty("setups").EnumerateArray())
         {
             if (!Guid.TryParse(packet.GetProperty("id").GetString(), out var id))
-                throw new InvalidDataException("Nieprawidłowy identyfikator setupu.");
+                throw new InvalidDataException(Messages.T("Nieprawidłowy identyfikator setupu.", "Invalid setup ID."));
             if (!DateTimeOffset.TryParse(packet.GetProperty("created").GetString(), CultureInfo.InvariantCulture,
                 DateTimeStyles.None, out var created))
-                throw new InvalidDataException("Nieprawidłowa data utworzenia.");
+                throw new InvalidDataException(Messages.T("Nieprawidłowa data utworzenia.", "Invalid creation date."));
             result.Add(FromElement(packet, templates, id, created));
         }
         return result;
@@ -88,7 +88,7 @@ public static class SetupExchange
     {
         var schema = templates.SingleOrDefault(t => t.Id == root.GetProperty("template").GetString());
         if (schema == null || root.GetProperty("version").GetInt32() != schema.Version)
-            throw new InvalidDataException("Nieobsługiwana wersja szablonu.");
+            throw new InvalidDataException(Messages.T("Nieobsługiwana wersja szablonu.", "Unsupported template version."));
         var values = new Dictionary<string,string>();
         foreach (var item in root.GetProperty("values").EnumerateObject())
         {
@@ -97,15 +97,15 @@ public static class SetupExchange
             if (field == null || raw == null || !SetupForm.Normalize(field,raw,out var normalized)
                 || (field.Type == FieldType.Checkbox && normalized is not ("true" or "false"))
                 || !values.TryAdd(item.Name,normalized))
-                throw new InvalidDataException("Nieprawidłowe pole: " + item.Name);
+                throw new InvalidDataException(Messages.T("Nieprawidłowe pole: ", "Invalid field: ") + item.Name);
         }
         string author = "";
         if (root.TryGetProperty("author", out var authorElement))
         {
             if (authorElement.ValueKind != JsonValueKind.String)
-                throw new InvalidDataException("Nieprawidłowy autor.");
+                throw new InvalidDataException(Messages.T("Nieprawidłowy autor.", "Invalid author."));
             author = (authorElement.GetString() ?? "").Trim();
-            if (author.Length > 80) throw new InvalidDataException("Autor może mieć maksymalnie 80 znaków.");
+            if (author.Length > 80) throw new InvalidDataException(Messages.T("Autor może mieć maksymalnie 80 znaków.", "Author can have at most 80 characters."));
         }
         return new Setup(id, schema.Id, schema.Version, values, created,
             root.GetProperty("name").GetString() ?? "Import", author);

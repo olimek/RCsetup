@@ -1,3 +1,4 @@
+using RCsetup.Domain;
 using System.Numerics;
 
 namespace RCsetup.Logic;
@@ -36,7 +37,7 @@ public sealed class CamberMeter
     public const float MotionLimit = .15f;
     public const double ReferenceLimit = 5;
     public double? Preview { get; private set; }
-    public string Hint { get; private set; } = "Czekam na próbki.";
+    public string Hint { get; private set; } = Messages.T("Czekam na próbki.", "Waiting for samples.");
     private long? deadline;
     public bool Pending => deadline.HasValue;
     public bool TimedOut { get; private set; }
@@ -65,7 +66,7 @@ public sealed class CamberMeter
     public void ResetWindow()
     {
         Preview = null;
-        Hint = "Czekam na próbki.";
+        Hint = Messages.T("Czekam na próbki.", "Waiting for samples.");
         samples.Clear();
         Reading = null;
     }
@@ -83,8 +84,8 @@ public sealed class CamberMeter
     {
         var magnitude = g.Length();
         var reason = !float.IsFinite(magnitude) || magnitude is < .90f or > 1.10f
-            ? "Odłóż telefon na stabilne podparcie."
-            : g.Y < .80f || Math.Abs(g.X) > .18f ? "Trzymaj telefon pionowo, wybraną krawędzią w pionie. Wyrównaj boki."
+            ? Messages.T("Odłóż telefon na stabilne podparcie.", "Put the phone on a stable support.")
+            : g.Y < .80f || Math.Abs(g.X) > .18f ? Messages.T("Trzymaj telefon pionowo, wybraną krawędzią w pionie. Wyrównaj boki.", "Hold the phone upright, chosen edge vertical. Level the sides.")
             : !float.IsFinite(speed) || Math.Abs(speed) > MotionLimit ? "Wykryto ruch telefonu." : null;
         if (reason != null)
         {
@@ -98,7 +99,7 @@ public sealed class CamberMeter
         samples.Enqueue((ms, angle));
         while (ms - samples.Peek().Time > 750 || samples.Count > 128) samples.Dequeue();
         Reading = null;
-        Hint = "Zbieram próbki…";
+        Hint = Messages.T("Zbieram próbki…", "Collecting samples…");
         if (samples.Count < 5 || ms - samples.Peek().Time < 350) return;
 
         var values = samples.Select(s => s.Angle).ToArray();
