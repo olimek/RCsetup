@@ -40,8 +40,8 @@ public sealed class SettingsPage : ContentPage
         body.Add(Ui.Text(AppSettings.T("Dotyczy zapisanych wyników i pomiarów. Pomiary na żywo pokazują stopnie.",
             "Applies to saved results and measurements. Live meters show degrees."), 13));
         body.Add(Ui.Row(
-            Ui.Action("Stopnie (°)", () => SetAngleUnit("deg"), !rad),
-            Ui.Action("Radiany (rad)", () => SetAngleUnit("rad"), rad)));
+            Ui.Action(AppSettings.T("Stopnie (°)", "Degrees (°)"), () => SetAngleUnit("deg"), !rad),
+            Ui.Action(AppSettings.T("Radiany (rad)", "Radians (rad)"), () => SetAngleUnit("rad"), rad)));
 
         body.Add(Ui.Text(AppSettings.T("Kopia zapasowa", "Backup"), 20, true));
         body.Add(Ui.Text(AppSettings.T(

@@ -14,7 +14,10 @@ public class LocalizationTests
     static readonly Regex PolishLetters = new("[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]");
 
     // Wartości zapisywane lub porównywane jako dane, nie wyświetlane użytkownikowi.
-    static readonly HashSet<string> DataLiterals = new() { "tył", "Inne / własne" };
+    static readonly HashSet<string> DataLiterals = new() { "tył", "Inne / własne", "Polski" };
+
+    // Polskie słowa bez znaków diakrytycznych, których nie wykrywa PolishLetters.
+    static readonly string[] PolishWordsWithoutDiacritics = { "Stopnie", "Radiany", "Wybierz", "Zapisz", "Usun", "Kopiuj", "Importuj", "Udostepnij", "Porownaj", "Szczegoly", "Anuluj" };
 
     static string SourceRoot()
     {
@@ -42,7 +45,8 @@ public class LocalizationTests
                 foreach (Match match in Literal.Matches(lines[i]))
                 {
                     var text = match.Value[1..^1];
-                    if (!PolishLetters.IsMatch(text) || DataLiterals.Contains(text)) continue;
+                    bool polish = PolishLetters.IsMatch(text) || PolishWordsWithoutDiacritics.Any(w => text.Contains(w, StringComparison.Ordinal));
+                    if (!polish || DataLiterals.Contains(text)) continue;
                     int start = Math.Max(0, i - 2);
                     bool translated = Enumerable.Range(start, i - start + 1).Any(j => lines[j].Contains("T("));
                     if (!translated) offenders.Add($"{Path.GetFileName(file)}:{i + 1}: {text}");
