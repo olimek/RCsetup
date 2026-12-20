@@ -84,7 +84,7 @@ public sealed class SettingsPage : ContentPage
     async Task Open(string url)
     {
         try { await Launcher.Default.OpenAsync(new Uri(url)); }
-        catch (Exception ex) { await DisplayAlertAsync("Błąd", ex.Message, "OK"); }
+        catch (Exception ex) { await DisplayAlertAsync(AppSettings.T("Błąd", "Error"), ex.Message, "OK"); }
     }
 
     async Task ExportAll()
@@ -127,7 +127,7 @@ public sealed class SettingsPage : ContentPage
             using var source = await file.OpenReadAsync();
             var bytes = new byte[SetupExchange.BackupLimit + 1];
             int count = await source.ReadAtLeastAsync(bytes.AsMemory(), bytes.Length, false);
-            if (count > SetupExchange.BackupLimit) throw new InvalidDataException("Maksymalny rozmiar kopii to 4 MiB.");
+            if (count > SetupExchange.BackupLimit) throw new InvalidDataException(AppSettings.T("Maksymalny rozmiar kopii to 4 MiB.", "Maximum backup size is 4 MiB."));
             var text = Encoding.UTF8.GetString(bytes, 0, count);
             var templates = Chassis.Discover().Select(x => x.Template).ToList();
             var setups = SetupExchange.ReadBackup(text, templates);

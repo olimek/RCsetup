@@ -14,8 +14,8 @@ internal sealed class CamberPage : ContentPage
     ContactFace face = lastFace;
     long armedUntil;
     readonly Label angle = Ui.Text("—", 60, true);
-    readonly Label state = Ui.Text("PODGLĄD", 14, true);
-    readonly Label status = Ui.Text("Ustaw telefon pionowo.");
+    readonly Label state = Ui.Text(AppSettings.T("PODGLĄD", "PREVIEW"), 14, true);
+    readonly Label status = Ui.Text(AppSettings.T("Ustaw telefon pionowo.", "Hold the phone upright."));
     readonly Button zero, apply;
     readonly IDispatcherTimer timer;
     readonly Action<string> accept;
@@ -44,7 +44,7 @@ internal sealed class CamberPage : ContentPage
         timer.Tick += (_, _) => Render();
         zero = new Button
         {
-            Text = "Wyzeruj na wzorcu", MinimumHeightRequest = 48,
+            Text = AppSettings.T("Wyzeruj na wzorcu", "Zero on reference"), MinimumHeightRequest = 48,
             BackgroundColor = Ui.Accent, TextColor = Ui.Paper, CornerRadius = 13
         };
         zero.Clicked += (_, _) =>
@@ -58,21 +58,21 @@ internal sealed class CamberPage : ContentPage
             apply.IsEnabled = false;
             nextDisplay = 0;
         };
-        apply = Ui.Action("Wstaw do formularza", async () =>
+        apply = Ui.Action(AppSettings.T("Wstaw do formularza", "Insert into form"), async () =>
         {
             var value = capture.Held ?? (Fresh() && Volatile.Read(ref motion) == 0 ? meter.Camber : null);
             if (armedUntil != 0 || value is not double a) return;
             this.accept(a.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture));
             await Navigation.PopAsync();
         }, true);
-        var car = new CarMeasurementGuide { Rear = axle.Contains("tył", StringComparison.OrdinalIgnoreCase), Vertical = true };
+        var car = new CarMeasurementGuide { Rear = axle.Contains("tył", StringComparison.OrdinalIgnoreCase) || axle.Contains("Rear", StringComparison.OrdinalIgnoreCase), Vertical = true };
         var carView = new GraphicsView { Drawable = car, HeightRequest = 300 };
-        var wheel = Ui.Select("Mierzone koło");
-        wheel.ItemsSource = new[] { "Lewe koło", "Prawe koło" };
+        var wheel = Ui.Select(AppSettings.T("Mierzone koło", "Measured wheel"));
+        wheel.ItemsSource = new[] { AppSettings.T("Lewe koło", "Left wheel"), AppSettings.T("Prawe koło", "Right wheel") };
         wheel.SelectedIndex = 0;
         wheel.SelectedIndexChanged += (_, _) => { car.Left = wheel.SelectedIndex != 1; carView.Invalidate(); };
-        var contact = Ui.Select("Powierzchnia pomiarowa");
-        contact.ItemsSource = new[] { "Tył telefonu", "Lewa krawędź", "Prawa krawędź", "Górna krawędź", "Dolna krawędź" };
+        var contact = Ui.Select(AppSettings.T("Powierzchnia pomiarowa", "Measuring surface"));
+        contact.ItemsSource = new[] { AppSettings.T("Tył telefonu", "Phone back"), AppSettings.T("Lewa krawędź", "Left edge"), AppSettings.T("Prawa krawędź", "Right edge"), AppSettings.T("Górna krawędź", "Top edge"), AppSettings.T("Dolna krawędź", "Bottom edge") };
         contact.SelectedIndex = (int)face;
         contact.SelectedIndexChanged += (_, _) =>
         {
@@ -88,7 +88,7 @@ internal sealed class CamberPage : ContentPage
             apply.IsEnabled = false;
             nextDisplay = 0;
         };
-        hold = Ui.Action("Zatrzymaj wynik", () =>
+        hold = Ui.Action(AppSettings.T("Zatrzymaj wynik", "Hold result"), () =>
         {
             if (capture.Held.HasValue)
             {
@@ -112,9 +112,9 @@ internal sealed class CamberPage : ContentPage
                 wheel, Ui.Card(carView), contact, Ui.Card(MeasurementGuide.View(true)),
                 Ui.Card(new VerticalStackLayout { Spacing = 8, Children = { state, angle, status } }),
                 zero, hold, apply,
-                Ui.Text("1. Wyzeruj na pionowym wzorcu raz na sesję dla każdej powierzchni. Po zmianie etui powtórz zerowanie. Oprzyj krawędź bezpośrednio o bok opony. Dla krótkiej krawędzi skieruj prawy bok telefonu ku górze, dla długiej trzymaj telefon pionowo górą do góry."),
-                Ui.Text("2. Przyłóż tę samą powierzchnię do boku opony, omijając przyciski i aparat. Nie obciążaj zawieszenia."),
-                Ui.Text("Góra koła do środka oznacza kąt ujemny. Zapisz konfigurację w edytorze.", 13)
+                Ui.Text(AppSettings.T("1. Wyzeruj na pionowym wzorcu raz na sesję dla każdej powierzchni. Po zmianie etui powtórz zerowanie. Oprzyj krawędź bezpośrednio o bok opony. Dla krótkiej krawędzi skieruj prawy bok telefonu ku górze, dla długiej trzymaj telefon pionowo górą do góry.", "1. Zero on the vertical reference once per session for each surface. Repeat zeroing after changing the case. Rest the edge directly on the tyre side. For a short edge point the right side of the phone up; for a long edge hold the phone upright, top up."),
+                Ui.Text(AppSettings.T("2. Przyłóż tę samą powierzchnię do boku opony, omijając przyciski i aparat. Nie obciążaj zawieszenia.", "2. Press the same surface against the tyre side, avoiding buttons and the camera. Do not load the suspension.")),
+                Ui.Text(AppSettings.T("Góra koła do środka oznacza kąt ujemny. Zapisz konfigurację w edytorze.", "Top of the wheel tilted inward means a negative angle. Save the configuration in the editor."), 13)
             }
         }};
     }
@@ -143,7 +143,7 @@ internal sealed class CamberPage : ContentPage
         catch (Exception)
         {
             StopSensors();
-            status.Text = "Czujnik niedostępny. Wróć i wpisz kąt ręcznie.";
+            status.Text = AppSettings.T("Czujnik niedostępny. Wróć i wpisz kąt ręcznie.", "Sensor unavailable. Go back and enter the angle manually.");
         }
     }
 
@@ -183,14 +183,14 @@ internal sealed class CamberPage : ContentPage
                 meter.Add(last, projected, ownsGyro && !gyroMissing ? speed : 0f);
         }
         if (!Fresh()) meter.ResetWindow();
-        var hint = !Fresh() ? "Brak próbek akcelerometru."
-            : moving ? "Wykryto ruch telefonu." : meter.Hint;
+        var hint = !Fresh() ? AppSettings.T("Brak próbek akcelerometru.", "No accelerometer samples.")
+            : moving ? AppSettings.T("Wykryto ruch telefonu.", "Phone movement detected.") : meter.Hint;
         if (meter.Pending) timeoutHint = hint;
         meter.CheckZero(now);
         if (now < nextDisplay) return;
         nextDisplay = now + 90;
         zero.IsEnabled = true;
-        zero.Text = meter.Pending ? "Anuluj zerowanie" : "Wyzeruj na wzorcu";
+        zero.Text = meter.Pending ? AppSettings.T("Anuluj zerowanie", "Cancel zeroing") : AppSettings.T("Wyzeruj na wzorcu", "Zero on reference");
         if (armedUntil != 0)
         {
             if (now >= armedUntil) armedUntil = 0;
@@ -201,15 +201,15 @@ internal sealed class CamberPage : ContentPage
             }
         }
         hold.IsEnabled = meter.Calibrated;
-        hold.Text = capture.Held.HasValue ? "Powtórz pomiar" : armedUntil != 0 ? "Anuluj zatrzymanie" : "Zatrzymaj wynik";
+        hold.Text = capture.Held.HasValue ? AppSettings.T("Powtórz pomiar", "Repeat measurement") : armedUntil != 0 ? AppSettings.T("Anuluj zatrzymanie", "Cancel hold") : AppSettings.T("Zatrzymaj wynik", "Hold result");
         if (capture.Held is double held)
         {
-            state.Text = "WYNIK ZATRZYMANY";
+            state.Text = AppSettings.T("WYNIK ZATRZYMANY", "RESULT HELD");
             state.TextColor = Ui.Accent;
             angle.Text = $"{held:F1}°";
             status.Text = capture.Difference is double delta
-                ? $"Poprzedni {capture.First:F1}°   •   Różnica {delta:F2}°"
-                : "Możesz odłożyć telefon. Aby sprawdzić wynik, odsuń telefon, wybierz Powtórz i przyłóż go ponownie.";
+                ? $"{AppSettings.T("Poprzedni", "Previous")} {capture.First:F1}°   •   {AppSettings.T("Różnica", "Difference")} {delta:F2}°"
+                : AppSettings.T("Możesz odłożyć telefon. Aby sprawdzić wynik, odsuń telefon, wybierz Powtórz i przyłóż go ponownie.", "You can put the phone down. To check the result, move the phone away, choose Repeat and press it again.");
             apply.IsEnabled = true;
             apply.BackgroundColor = Ui.Accent;
             apply.TextColor = Ui.Paper;
@@ -217,18 +217,18 @@ internal sealed class CamberPage : ContentPage
         }
         apply.IsEnabled = meter.Camber.HasValue;
         var ready = meter.Camber.HasValue;
-        state.Text = ready ? "STABILNY  •  GOTOWY DO ZAPISU"
-            : meter.Pending ? "ZEROWANIE" : meter.Calibrated ? "PODGLĄD" : "KĄT SUROWY";
+        state.Text = ready ? AppSettings.T("STABILNY  •  GOTOWY DO ZAPISU", "STABLE  •  READY TO SAVE")
+            : meter.Pending ? AppSettings.T("ZEROWANIE", "ZEROING") : meter.Calibrated ? AppSettings.T("PODGLĄD", "PREVIEW") : AppSettings.T("KĄT SUROWY", "RAW ANGLE");
         state.TextColor = ready ? Ui.Accent : Color.FromArgb("#F8BC77");
         apply.BackgroundColor = ready ? Ui.Accent : Ui.Field;
         apply.TextColor = ready ? Ui.Paper : Ui.Muted;
         var shown = meter.Camber ?? meter.Display(now);
         angle.Text = shown is double a ? $"{a:F1}°" : "—";
-        status.Text = (meter.TimedOut ? $"Nie wyzerowano. {timeoutHint} Ponów próbę."
-            : meter.Pending ? $"Zerowanie • {hint}"
+        status.Text = (meter.TimedOut ? $"{AppSettings.T("Nie wyzerowano.", "Not zeroed.")} {timeoutHint} {AppSettings.T("Ponów próbę.", "Try again.")}"
+            : meter.Pending ? $"{AppSettings.T("Zerowanie", "Zeroing")} • {hint}"
             : !meter.Calibrated ? hint
-            : ready ? (capture.First is double prior ? $"Poprzedni {prior:F1}°   •   Różnica {Math.Abs(prior - meter.Camber!.Value):F2}°" : "Wyzerowano. Możesz wstawić wynik.")
-            : $"Wyzerowano • {hint}")
+            : ready ? (capture.First is double prior ? $"{AppSettings.T("Poprzedni", "Previous")} {prior:F1}°   •   {AppSettings.T("Różnica", "Difference")} {Math.Abs(prior - meter.Camber!.Value):F2}°" : AppSettings.T("Wyzerowano. Możesz wstawić wynik.", "Zeroed. You can insert the result."))
+            : AppSettings.T($"Wyzerowano • {hint}", $"Zeroed • {hint}"))
             + (gyroMissing ? " Tylko akcelerometr." : "");
     }
 

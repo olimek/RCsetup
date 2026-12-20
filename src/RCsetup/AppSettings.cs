@@ -1,4 +1,5 @@
 using System.Globalization;
+using RCsetup.Domain;
 
 namespace RCsetup;
 
@@ -16,6 +17,13 @@ internal static class AppSettings
 
     /// <summary>Zwraca tekst zgodny z wybranym językiem.</summary>
     internal static string T(string pl, string en) => English ? en : pl;
+
+    /// <summary>Etykieta pola w wybranym języku. Brak tłumaczenia: etykieta polska.</summary>
+    internal static string Label(FieldDefinition field)
+    {
+        if (English && field.Labels.TryGetValue("en", out var en) && !string.IsNullOrWhiteSpace(en)) return en;
+        return field.Labels.GetValueOrDefault("pl") ?? field.Id;
+    }
 
     /// <summary>Formatuje kąt w stopniach zapisany jako tekst (np. "-1.5") w wybranej jednostce.</summary>
     internal static string Angle(string? degrees)

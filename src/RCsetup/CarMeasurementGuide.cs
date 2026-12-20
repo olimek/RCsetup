@@ -17,7 +17,7 @@ internal sealed class CarMeasurementGuide : IDrawable
         canvas.Scale(scale, scale);
         canvas.FontColor = Ui.Ink;
         canvas.FontSize = 14;
-        canvas.DrawString("PRZÓD", -70, -145, 140, 25, HorizontalAlignment.Center, VerticalAlignment.Center);
+        canvas.DrawString(AppSettings.T("PRZÓD", "FRONT"), -70, -145, 140, 25, HorizontalAlignment.Center, VerticalAlignment.Center);
         canvas.StrokeColor = Ui.Ink;
         canvas.StrokeSize = 2;
         canvas.DrawLine(0, -115, 0, -133);
@@ -49,10 +49,10 @@ internal sealed class CarMeasurementGuide : IDrawable
         }
         canvas.FontColor = Ui.Ink;
         canvas.FontSize = 13;
-        string caption = Completed ? "POMIAR ZAKOŃCZONY" : (Vertical ? "TELEFON PIONOWO" : "EKRAN DO GÓRY");
+        string caption = Completed ? AppSettings.T("POMIAR ZAKOŃCZONY", "MEASUREMENT COMPLETE") : (Vertical ? AppSettings.T("TELEFON PIONOWO", "PHONE UPRIGHT") : AppSettings.T("EKRAN DO GÓRY", "SCREEN UP"));
         canvas.DrawString(caption, -110, 108, 220, 22, HorizontalAlignment.Center, VerticalAlignment.Center);
         if (Turn != 0)
-            canvas.DrawString(Turn < 0 ? "SKRĘT W LEWO" : "SKRĘT W PRAWO",
+            canvas.DrawString(Turn < 0 ? AppSettings.T("SKRĘT W LEWO", "STEER LEFT") : AppSettings.T("SKRĘT W PRAWO", "STEER RIGHT"),
                 -100, 130, 200, 20, HorizontalAlignment.Center, VerticalAlignment.Center);
         canvas.RestoreState();
     }

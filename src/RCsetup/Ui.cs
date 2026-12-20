@@ -73,5 +73,5 @@ internal static class Ui
     };
 
     internal static string Name(Setup s) => string.IsNullOrWhiteSpace(s.Name)
-        ? $"Ustawienia {s.CreatedAt.ToLocalTime():dd.MM.yyyy HH:mm}" : s.Name;
+        ? AppSettings.T($"Ustawienia {s.CreatedAt.ToLocalTime():dd.MM.yyyy HH:mm}", $"Setup {s.CreatedAt.ToLocalTime():dd.MM.yyyy HH:mm}") : s.Name;
 }
