@@ -48,8 +48,8 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Resources/Raw/templates/*.json" LogicalName="templates/%(Filename)%(Extension)" />
-    <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#101214" />
-    <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#101214" BaseSize="128,128" />
+    <MauiIcon Include="Resources/AppIcon/appicon.svg" ForegroundFile="Resources/AppIcon/appiconfg.svg" Color="#101214" />
+    <MauiSplashScreen Include="Resources/Splash/splash.svg" Color="#101214" BaseSize="128,128" />
     <PackageReference Include="Microsoft.Maui.Controls" Version="10.0.130" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.0" />
     <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.5" />
