@@ -17,7 +17,9 @@ public sealed partial class MainPage : ContentPage
     List<Setup> items = [];
     Setup? active;
     int tab, revision;
-    readonly string[] tabs = ["Start", "Setup", "Pomiar", "Odkrywaj", "Garaż"];
+    string[] tabs => AppSettings.English
+        ? new[] { "Start", "Setup", "Measure", "Discover", "Garage" }
+        : new[] { "Start", "Setup", "Pomiar", "Odkrywaj", "Garaż" };
     Chassis Universal => catalog.First(x => x.Template.Id == "universal-drift");
     Chassis Model(Setup s) => catalog.First(x => x.Template.Id == s.TemplateId);
     string Car(Setup s) => s.Values.GetValueOrDefault("chassis_model") ??
@@ -34,6 +36,9 @@ public sealed partial class MainPage : ContentPage
         scroll.Content = body;
         var grid = new Grid { RowDefinitions = { new RowDefinition(GridLength.Auto),
             new RowDefinition(GridLength.Star), new RowDefinition(GridLength.Auto) } };
+        var wallpaper = new Image { Source = "wallpaper.png", Aspect = Aspect.AspectFill, InputTransparent = true, Opacity = 0.9 };
+        grid.Add(wallpaper, 0, 0);
+        Grid.SetRowSpan(wallpaper, 3);
         grid.Add(header, 0, 0);
         grid.Add(scroll, 0, 1);
         grid.Add(footer, 0, 2);
@@ -76,11 +81,15 @@ public sealed partial class MainPage : ContentPage
         var logo = Ui.Highlight($"RCsetup  {AppInfo.Current.VersionString}", 18);
         logo.FontAttributes = FontAttributes.Bold | FontAttributes.Italic;
         logo.VerticalTextAlignment = TextAlignment.Center;
-        var palette = Ui.Action("Motyw", Palette);
+        var palette = Ui.Action(AppSettings.T("Motyw", "Theme"), Palette);
         palette.BackgroundColor = Ui.Paper;
         palette.TextColor = Ui.Accent;
+        var settings = Ui.Action(AppSettings.T("Ustawienia", "Settings"),
+            () => Navigation.PushAsync(new SettingsPage(repository)));
+        settings.BackgroundColor = Ui.Paper;
+        settings.TextColor = Ui.Accent;
         header.Content = new ContentView { Padding = new Thickness(18,4,8,0),
-            Content = Ui.Row(logo, palette) };
+            Content = Ui.Row(logo, palette, settings) };
         var buttons = tabs.Select((title,i) =>
         {
             var color = i == tab ? Ui.Accent : Ui.Muted;
@@ -99,7 +108,7 @@ public sealed partial class MainPage : ContentPage
         bar.BackgroundColor = Ui.Surface;
         bar.ColumnSpacing = 0;
         footer.Content = bar;
-        body.Add(Ui.Text(index == 0 ? "Twój warsztat" : tabs[index], 29, true));
+        body.Add(Ui.Text(index == 0 ? AppSettings.T("Twój warsztat", "Your workshop") : tabs[index], 29, true));
         switch (tab)
         {
             case 0: Home(); break;
@@ -152,7 +161,9 @@ public sealed partial class MainPage : ContentPage
 
     static void Preview(VerticalStackLayout target, Setup s)
     {
-        string Get(string id, string unit = "") => s.Values.TryGetValue(id,out var v) ? v + unit : "—";
+        string Get(string id, string unit = "") => unit == "°"
+            ? AppSettings.Angle(s.Values.GetValueOrDefault(id))
+            : s.Values.TryGetValue(id,out var v) ? v + unit : "—";
         var table = new VerticalStackLayout { Spacing = 14 };
         table.Add(Ui.Row(Ui.Text("Parametr",13),Ui.Highlight("Przód"),Ui.Highlight("Tył")));
         void Pair(string title,string front,string rear) =>
@@ -249,7 +260,7 @@ public sealed partial class MainPage : ContentPage
             var id = field.Id;
             var title = field.Labels["pl"];
             var label = id == "ackermann_deg" ? "Ackermann i maks. skręt" : id == "caster_front_deg" ? "Caster przód" : title;
-            if (readings.TryGetValue(id,out var value)) label += "   ·   " + value + "°";
+            if (readings.TryGetValue(id,out var value)) label += "   ·   " + AppSettings.Angle(value);
             body.Add(Ui.Action(label, () =>
             {
                 void Accept(string result) => readings[id] = result;

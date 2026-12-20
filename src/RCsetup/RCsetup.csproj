@@ -13,8 +13,9 @@
     <!-- Display -->
     <ApplicationTitle>RCsetup</ApplicationTitle>
     <ApplicationId>com.olimek.rcsetup</ApplicationId>
-    <ApplicationDisplayVersion>0.3.0</ApplicationDisplayVersion>
-    <ApplicationVersion>4</ApplicationVersion>
+    <!-- Wersja 1.0.0: versionCode 1. Nazwy pakietu nie zmieniać po publikacji w Google Play. -->
+    <ApplicationDisplayVersion>1.0.0</ApplicationDisplayVersion>
+    <ApplicationVersion>1</ApplicationVersion>
 
     <SupportedOSPlatformVersion>21.0</SupportedOSPlatformVersion>
   </PropertyGroup>
@@ -47,6 +48,8 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Resources/Raw/templates/*.json" LogicalName="templates/%(Filename)%(Extension)" />
+    <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#101214" />
+    <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#101214" BaseSize="128,128" />
     <PackageReference Include="Microsoft.Maui.Controls" Version="10.0.130" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.0" />
     <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.5" />

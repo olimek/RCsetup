@@ -103,7 +103,7 @@ public sealed partial class MainPage
                 if (feed==0) stack.Add(Ui.Text("Przykładowe ustawienia",13));
                 if (!string.IsNullOrWhiteSpace(s.Author)) stack.Add(Ui.Text("Autor: " + s.Author));
                 if (s.Values.TryGetValue("driver", out var driver)) stack.Add(Ui.Text(driver));
-                stack.Add(Ui.Text($"Camber P / T     {s.Values.GetValueOrDefault("camber_front_deg") ?? "—"}°   /   {s.Values.GetValueOrDefault("camber_rear_deg") ?? "—"}°"));
+                stack.Add(Ui.Text($"Camber P / T     {AppSettings.Angle(s.Values.GetValueOrDefault("camber_front_deg"))}   /   {AppSettings.Angle(s.Values.GetValueOrDefault("camber_rear_deg"))}"));
                 stack.Add(Ui.Row(Ui.Action("Szczegóły",()=>Details(s)),feed==2
                     ? Ui.Action("Udostępnij",()=>Export(s)) : Ui.Action("Kopiuj",()=>Edit(Copy(s)))));
                 list.Add(Ui.Card(stack));

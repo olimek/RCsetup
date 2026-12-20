@@ -90,6 +90,17 @@ public sealed class SetupRepository
         return result;
     }
 
+    public IReadOnlyList<Setup> ListAll()
+    {
+        using var conn = Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = Select + "ORDER BY CreatedAt DESC;";
+        using var reader = cmd.ExecuteReader();
+        var result = new List<Setup>();
+        while (reader.Read()) result.Add(Read(reader));
+        return result;
+    }
+
     public void Delete(Guid id)
     {
         using var conn = Open();

@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using RCsetup.Domain;
@@ -6,28 +8,84 @@ namespace RCsetup.Logic;
 
 public static class SetupExchange
 {
+    /// <summary>Maksymalny rozmiar pojedynczego setupu (bajty UTF-8).</summary>
     public const int Limit = 262144;
+    /// <summary>Maksymalny rozmiar kopii zapasowej wszystkich setupów (bajty UTF-8).</summary>
+    public const int BackupLimit = 4194304;
+    public const string Format = "RCsetup/1";
+    public const string BackupFormat = "RCsetup/backup-1";
 
     public static string Write(Setup setup)
     {
-        var values = new JsonObject();
-        foreach (var pair in setup.Values) values[pair.Key] = pair.Value;
-        var packet = new JsonObject
-        {
-            ["format"] = "RCsetup/1", ["template"] = setup.TemplateId,
-            ["version"] = setup.TemplateVersion, ["name"] = setup.Name, ["author"] = setup.Author, ["values"] = values
-        };
+        var packet = new JsonObject { ["format"] = Format };
+        Fill(packet, setup);
         var text = packet.ToJsonString();
-        if (System.Text.Encoding.UTF8.GetByteCount(text) > Limit) throw new InvalidDataException("Plik przekracza 256 KiB.");
+        if (Encoding.UTF8.GetByteCount(text) > Limit) throw new InvalidDataException("Plik przekracza 256 KiB.");
+        return text;
+    }
+
+    /// <summary>Kopia zapasowa: wszystkie setupy w jednym pliku, z ID i czasem utworzenia.</summary>
+    public static string WriteBackup(IEnumerable<Setup> setups)
+    {
+        var list = new JsonArray();
+        foreach (var setup in setups)
+        {
+            var packet = new JsonObject
+            {
+                ["id"] = setup.Id.ToString(),
+                ["created"] = setup.CreatedAt.ToString("O", CultureInfo.InvariantCulture)
+            };
+            Fill(packet, setup);
+            list.Add(packet);
+        }
+        var root = new JsonObject { ["format"] = BackupFormat, ["setups"] = list };
+        var text = root.ToJsonString();
+        if (Encoding.UTF8.GetByteCount(text) > BackupLimit) throw new InvalidDataException("Kopia przekracza 4 MiB.");
         return text;
     }
 
     public static Setup Read(string text, IEnumerable<ChassisTemplate> templates)
     {
-        if (System.Text.Encoding.UTF8.GetByteCount(text) > Limit) throw new InvalidDataException("Za duży plik.");
+        if (Encoding.UTF8.GetByteCount(text) > Limit) throw new InvalidDataException("Za duży plik.");
         using var doc = JsonDocument.Parse(text, new JsonDocumentOptions { MaxDepth = 4 });
         var root = doc.RootElement;
-        if (root.GetProperty("format").GetString() != "RCsetup/1") throw new InvalidDataException("Nieznany format.");
+        if (root.GetProperty("format").GetString() != Format) throw new InvalidDataException("Nieznany format.");
+        return FromElement(root, templates, Guid.NewGuid(), DateTimeOffset.UtcNow);
+    }
+
+    /// <summary>Odczyt kopii zapasowej. Identyfikatory i daty zapisane w pliku są zachowane.</summary>
+    public static IReadOnlyList<Setup> ReadBackup(string text, IEnumerable<ChassisTemplate> templates)
+    {
+        if (Encoding.UTF8.GetByteCount(text) > BackupLimit) throw new InvalidDataException("Za duży plik kopii.");
+        using var doc = JsonDocument.Parse(text, new JsonDocumentOptions { MaxDepth = 5 });
+        var root = doc.RootElement;
+        if (root.GetProperty("format").GetString() != BackupFormat) throw new InvalidDataException("Nieznany format kopii.");
+        var result = new List<Setup>();
+        foreach (var packet in root.GetProperty("setups").EnumerateArray())
+        {
+            if (!Guid.TryParse(packet.GetProperty("id").GetString(), out var id))
+                throw new InvalidDataException("Nieprawidłowy identyfikator setupu.");
+            if (!DateTimeOffset.TryParse(packet.GetProperty("created").GetString(), CultureInfo.InvariantCulture,
+                DateTimeStyles.None, out var created))
+                throw new InvalidDataException("Nieprawidłowa data utworzenia.");
+            result.Add(FromElement(packet, templates, id, created));
+        }
+        return result;
+    }
+
+    static void Fill(JsonObject target, Setup setup)
+    {
+        var values = new JsonObject();
+        foreach (var pair in setup.Values) values[pair.Key] = pair.Value;
+        target["template"] = setup.TemplateId;
+        target["version"] = setup.TemplateVersion;
+        target["name"] = setup.Name;
+        target["author"] = setup.Author;
+        target["values"] = values;
+    }
+
+    static Setup FromElement(JsonElement root, IEnumerable<ChassisTemplate> templates, Guid id, DateTimeOffset created)
+    {
         var schema = templates.SingleOrDefault(t => t.Id == root.GetProperty("template").GetString());
         if (schema == null || root.GetProperty("version").GetInt32() != schema.Version)
             throw new InvalidDataException("Nieobsługiwana wersja szablonu.");
@@ -49,7 +107,7 @@ public static class SetupExchange
             author = (authorElement.GetString() ?? "").Trim();
             if (author.Length > 80) throw new InvalidDataException("Autor może mieć maksymalnie 80 znaków.");
         }
-        return new Setup(Guid.NewGuid(),schema.Id,schema.Version,values,DateTimeOffset.UtcNow,
+        return new Setup(id, schema.Id, schema.Version, values, created,
             root.GetProperty("name").GetString() ?? "Import", author);
     }
 }
