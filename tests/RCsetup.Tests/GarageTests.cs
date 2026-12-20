@@ -11,7 +11,7 @@ public class GarageTests
     [Theory]
     [InlineData("mc3.json", 81)]
     [InlineData("rdx.json", 29)]
-    [InlineData("universal.json", 84)]
+    [InlineData("universal.json", 90)]
     public void TemplatesAreBundled(string file, int count) =>
         Assert.Equal(count, Chassis.Load("test", file).Template.Fields.Count);
 
