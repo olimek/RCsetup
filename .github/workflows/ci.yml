@@ -87,6 +87,15 @@ jobs:
             cp "${packages[0]}" artifacts/RCsetup-Signed.apk
           fi
 
+      - name: Show app icon resources
+        shell: bash
+        run: |
+          set -uo pipefail
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
+          aapt="$(dirname "$signer")/aapt"
+          "$aapt" dump badging artifacts/apk/*-Signed.apk | grep -iE "icon|application-label|^package:" || true
+          unzip -l artifacts/apk/*-Signed.apk | grep -iE "mipmap|rcsetup_icon|appicon" || true
+
       - name: Upload signed APK
         uses: actions/upload-artifact@v7
         with:
